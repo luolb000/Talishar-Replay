@@ -182,24 +182,24 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
   --field-width:calc(50cqw - var(--edge) - var(--side-card) - var(--hero) * 1.5 - var(--gap) * 4);
 }
 :is(.pTwoPermanents,.pOnePermanents) .card:hover{z-index:6}
-/* Size the token row to the gap between the fixed side slots and the center. */
+/* Only reserve the stack's height while it is visible. Keep clear of combat. */
 @container (aspect-ratio > 1/1){
+  main:has(> .activeLayersBox[hidden]) .gameBoardGrid{--stack-height:0px}
   :is(.pTwoPermanents,.pOnePermanents){
     --field-start:calc(2 * var(--side-card) + 3 * var(--gap));
-    --field-height:calc(50cqh - var(--center-height) / 2 - var(--field-start) - var(--gap));
-    grid-row:1/-1;height:var(--field-height);
-    --card-size:min(var(--field-height),11.6cqh,max(5cqw,calc(var(--field-width) / min(4,var(--items)) - 3px)));
+    --field-height:calc(50cqh - var(--stack-height,var(--center-height)) / 2 - var(--field-start) - var(--gap));
+    --card-size:min(var(--field-height),var(--side-card),max(5cqw,calc(min(var(--space),var(--field-width)) / min(4,var(--items)) - 3px)));
+    grid-row:1/-1;height:var(--card-size);width:min(100%,var(--space));justify-self:start;
   }
   .pTwoPermanents{align-self:start;top:var(--field-start)}
   .pOnePermanents{align-self:end;bottom:var(--field-start)}
 }
-/* Match Talishar's hero column. Additional arsenal cards extend to the left. */
+/* Additional arsenal cards extend away from each player's hand. */
 :is(.pTwoArsenal,.pOneArsenal){
   grid-column:6/7;--card-size:var(--hero);height:var(--card-size);
 }
-:is(.pTwoArsenal,.pOneArsenal):has(.card+.card){
-  grid-column:5/7;justify-content:flex-end;
-}
+.pOneArsenal:has(.card+.card){grid-column:5/7;justify-content:flex-end}
+.pTwoArsenal:has(.card+.card){grid-column:6/8;justify-content:flex-start}
 @container (aspect-ratio > 1/1){
   .pTwoArsenal,.pOneArsenal{grid-row:1/-1;--inset:calc(var(--hero-inset) - var(--hero) - var(--gap))}
   .pTwoArsenal{align-self:start;top:var(--inset)}
@@ -209,11 +209,11 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
 .resources{display:flex;align-items:center;gap:5px;font-size:1.2em;color:white}
 .hand{
   display:flex;justify-content:center;z-index:2;
-  position:absolute;left:var(--hand-start);right:var(--hand-end);height:18cqh;
+  position:absolute;height:18cqh;
   pointer-events:none;
 }
-#top{top:2.2cqh;align-items:flex-start}
-#bottom{bottom:2.2cqh;align-items:flex-end}
+#top{top:2.2cqh;left:var(--hand-end);right:var(--hand-start);align-items:flex-start}
+#bottom{bottom:2.2cqh;left:var(--hand-start);right:var(--hand-end);align-items:flex-end}
 #top .card,#bottom .card{
   --size:min(16cqh,11.5cqw);width:calc(var(--size)*.716);pointer-events:auto;
   transform:translateY(var(--lift,0%)) rotate(var(--tilt,0deg));
@@ -316,7 +316,7 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
   .gameBoardGrid .card .badge,.gameBoardGrid .pile{font-size:9px;padding:0 2px}
 }
 @container (max-aspect-ratio:3/5){
-  .hand{left:22%;right:22%}
+  .hand{--hand-start:50%;--hand-end:26%}
   .pTwoArsenal,.pOneArsenal{grid-row:1/-1;--inset:calc(21.5cqh - var(--hero) - var(--gap))}
   .pTwoArsenal{align-self:start;top:var(--inset)}
   .pOneArsenal{align-self:end;bottom:var(--inset)}
