@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Talishar Replay</title>
+<link rel="icon" href="Default.webp">
+<link rel="stylesheet" href="upstream.css"><link rel="stylesheet" href="replay.css">
+<script defer src="fflate.js"></script><script defer src="replay.js"></script>
+</head>
+<body>
+<aside class="replayPanel" id="panel">
+<header class="header"><h3>Talishar <em>Replay</em></h3><button id="close" class="closeButton" title="收起面板">‹</button></header>
+<div class="content">
+<input hidden type="file" id="file" accept=".zip,application/zip">
+<div class="row"><button id="open" class="primary">导入录像</button><button id="update">更新卡图</button></div>
+<output id="status" role="status"></output>
+<fieldset id="controls" disabled>
+<section class="playbackSection">
+<div class="sectionHeading">回放控制 <span id="count">0 / 0</span></div>
+<div class="row"><button id="prev" title="上一步 (←)">◀│</button><button id="play" class="primary">▶ 播放</button><button id="next" title="下一步 (→)">│▶</button></div>
+<input id="seek" type="range" min="0" max="0" value="0" aria-label="播放进度">
+<label class="speedControl">播放速度<select id="speed" aria-label="播放速度"></select></label>
+<label class="stepModeToggle"><input type="checkbox" id="single">空格键单步前进</label>
+<label class="stepModeToggle"><input type="checkbox" id="hide">隐藏对手手牌</label>
+<label class="stepModeToggle"><input type="checkbox" id="mute">静音</label>
+<div class="cameraControl"><span class="cameraCurrent" id="camera">当前视角</span><button id="flip" class="cameraButton">切换视角</button></div>
+</section>
+<section class="timelineSection">
+<div class="sectionHeading">回合时间轴 <span id="turn"></span></div>
+<div class="timeline" id="timeline"></div>
+<div class="row"><button id="before">‹ 上回合</button><button id="after">下回合 ›</button></div>
+<select id="jump" aria-label="跳转至指定回合"><option>跳转至指定回合</option></select>
+<button id="reset">↺　回到开局</button>
+</section></fieldset>
+<section id="events"><div class="sectionHeading">对战记录</div><div id="log"></div></section>
+</div></aside>
+<button hidden class="replayTab" id="tab">回放 ›</button>
+<main>
+<div id="top" class="hand"></div>
+<div id="board" class="gameBoardGrid"></div>
+<div id="bottom" class="hand"></div>
+<section id="welcome">
+<div class="mark"><b></b><b></b><b></b></div>
+<h1>Talishar <em>Replay</em></h1>
+<p>拖入 Talishar 录像 ZIP，或从电脑中选择文件</p>
+<button class="primary" id="pick">选择录像</button>
+<small>支持 V2 快照录像 · 文件仅在本机读取</small>
+</section>
+<div id="error" role="alert" hidden></div>
+</main>
+<img id="preview" hidden alt="卡图预览">
+</body></html>

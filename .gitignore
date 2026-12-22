@@ -1,0 +1,16 @@
+/english/
+/CardBack.webp
+*.part
+*.zip
+*.gz
+*Gamestate.txt
+replay*.json
+replayLog.txt
+commandfile.txt
+.playwright-cli/
+__pycache__/
+.venv/
+.env
+.env.*
+Thumbs.db
+.DS_Store

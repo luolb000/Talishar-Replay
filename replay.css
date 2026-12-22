@@ -1,0 +1,70 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--theme-text:white;--side:clamp(248px,21vw,320px);--card-size:min(10.45dvh,calc((100vw - var(--side) - 100px)/9));font:15px "Segoe UI","Microsoft YaHei",sans-serif}
+body{margin:0;background:#101419;color:#eee;overflow:hidden}
+[hidden]{display:none!important}
+em{font-style:normal;color:#e5bc82}
+button,select{font:inherit;font-size:13px;padding:8px 10px;background:#222227;border:1px solid #3d3d42;color:#eee;border-radius:5px;cursor:pointer}
+button:hover:enabled,select:hover:enabled{background:#36363e;border-color:#967353}
+button:disabled,select:disabled{opacity:.47;cursor:default}
+.primary{background:#782326;border-color:#a5413d;font-weight:600}
+.primary:hover:enabled{background:#992e30}
+.replayPanel{width:var(--side)}
+.content{min-height:0;gap:12px}
+.row{display:flex;gap:6px}
+.row>*{flex:1;white-space:nowrap}
+#play{flex:2}
+#seek{accent-color:#bd6253;width:100%;margin:2px 0}
+fieldset{margin:0;border:0;min-width:0;padding:0}
+fieldset section,#events{padding-top:11px;border-top:1px solid #303036}
+.timelineSection{margin-top:12px}
+#jump,#reset{width:100%;margin-top:7px}
+#events{display:flex;flex-direction:column;min-height:125px;flex:1}
+#log{flex:1;overflow:auto;scrollbar-width:thin;font-size:12px;color:#ccc;line-height:1.5;overflow-wrap:anywhere}
+#log p{border-left:2px solid #3c4146;padding-left:7px;margin:4px 0}
+#log p.new{border-color:#d6995d;color:#f2d9ae}
+#status{font-size:12px;line-height:1.5;color:#c5bcc0}
+#status:empty{display:none}
+body.wide{--side:0px}
+main{margin-left:var(--side);height:100dvh;position:relative;background:linear-gradient(#05081060,transparent 46%,#07060933),url('Default.webp') center/cover}
+main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background:linear-gradient(90deg,transparent,#bda88377,transparent)}
+#welcome,#error{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:100%;padding:35px 10px;background:radial-gradient(ellipse,#131e26 10%,transparent 72%)}
+#welcome h1{font:small-caps bold clamp(34px,4.6vw,76px) Georgia,serif;letter-spacing:.02em;margin:22px 0 0;text-shadow:0 4px 12px #000}
+#welcome p{font-size:14px;color:#c9d0d4}
+#welcome button{margin:14px auto;padding:12px 42px;font-size:15px}
+small{display:block;color:#9aa7b2;font-size:12px}
+.mark{display:flex;justify-content:center}
+.mark b{width:43px;height:60px;background:linear-gradient(120deg,#34241b,#171719);border:2px solid #bf9768;border-radius:5px;box-shadow:0 2px 8px #000;transform:rotate(-22deg) translate(9px,7px)}
+.mark b:nth-child(2){transform:none;z-index:1;display:grid;place-items:center;color:#dfc199;font:italic 28px Georgia}
+.mark b:nth-child(2):after{content:"T"}
+.mark b:last-child{transform:rotate(22deg) translate(-9px,7px)}
+#error{top:auto;bottom:2%;width:max-content;max-width:95%;transform:translateX(-50%);background:#551f20;padding:12px;border-radius:6px;z-index:8}
+.gameBoardGrid{height:78dvh;gap:.55dvh;padding:0 1vw;align-items:center;justify-items:center}
+.hand{display:flex;height:11dvh;align-items:center;justify-content:center;position:relative;z-index:2}
+.hand .card{--size:13.6dvh;margin:0 -.52dvh}
+#top .card,#bottom .card{--size:10.8dvh}
+.zone{width:100%;height:100%;min-width:0;display:flex;justify-content:center;align-items:center;position:relative;gap:3px}
+.slot:empty:before,.slot[data-label]:before{content:attr(data-label);position:absolute;display:grid;place-items:center;inset:3% 16%;border:1px solid #a3b8c232;border-radius:6%;color:#8b999d87;font-size:clamp(9px,1.3vh,13px);background:#070b1036}
+.zone[data-label="备牌区"]:before{inset:3% calc(50% - var(--card-size)*.34)}
+.card{--size:var(--card-size);position:relative;flex:none;height:var(--size);width:calc(var(--size)*.716);border-radius:5%;background:#161312;box-shadow:0 2px 5px #000a;display:grid;place-items:center;cursor:zoom-in}
+.card img{width:100%;height:100%;position:absolute;inset:0;border-radius:5%}
+.card span{padding:2px;font:600 clamp(8px,1.1vh,14px) Georgia;text-transform:capitalize;text-align:center;overflow-wrap:anywhere;max-height:100%;overflow:hidden;min-width:0}
+.card.back{background:url("CardBack.webp") center/100% 100%,linear-gradient(135deg,#60482f,#211811);cursor:default}
+.card:hover{z-index:5;outline:2px solid #ceb48c}
+.badge,.pile{position:absolute;right:-5px;bottom:1px;background:#0b0d11ed;border:1px solid #937a55;padding:1px 4px;color:#fff;font-size:12px;border-radius:4px;z-index:1}
+.pile{right:4%;bottom:0;font-size:clamp(9px,1.3vh,14px);pointer-events:none}
+.stack{overflow:visible}
+.stack .card+.card,.hand .card+.card{margin-left:var(--overlap,0)}
+.vitals{display:flex;flex-direction:column;justify-content:space-evenly;text-align:center;align-self:stretch;width:100%;font-size:clamp(10px,1.35vh,15px);color:#e8d1ac}
+.vitals div{overflow-wrap:anywhere}
+.vitals b{display:block;color:#fff;font:bold clamp(21px,3.5vh,40px) Georgia;text-shadow:0 2px 5px #000}
+.vitals .active{color:#ffd687;border-bottom:2px solid #bd9253}
+.info{font-size:clamp(9px,1.3vh,13px);color:#d7c7ab;text-align:center}
+.combat{--card-size:min(10dvh,9vw);height:100%;position:relative;gap:6px}
+.combat.overflow{overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}
+.vitals small{margin-top:4px;font-size:11px}
+.power{font:bold 2.3vh Georgia;padding:6px 9px;background:#702322;border-radius:5px}
+.block{background:#254466}
+.result{color:#f3d49a;background:#121215ec;padding:8px 14px;border-radius:5px;white-space:nowrap}
+#preview{position:fixed;top:50%;transform:translateY(-50%);height:min(65dvh,48vw);border-radius:4%;box-shadow:0 12px 40px black;pointer-events:none;z-index:12000}
+@media(max-height:800px){.content{gap:7px;padding:9px 12px}.header{padding:9px 12px}.playbackSection{gap:5px}button,select{padding:5px 8px}.timelineSection{margin-top:8px}#events{min-height:95px}}
+@media(max-width:850px){:root{--side:0px}.replayPanel{width:260px}.hand .card{--size:min(12vh,19vw)}.gameBoardGrid{gap:2px}.vitals{font-size:10px}.vitals b{font-size:20px}.card{--size:min(var(--card-size),10vh)}}
