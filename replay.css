@@ -180,17 +180,18 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
 :is(.pTwoPermanents,.pOnePermanents){
   grid-column:3 / 5;align-items:center;justify-content:flex-start;
   --field-width:calc(50cqw - var(--edge) - var(--side-card) - var(--hero) * 1.5 - var(--gap) * 4);
-  --card-size:min(11.6cqh,max(5cqw,calc(var(--field-width) / min(4,var(--items)) - 3px)));
 }
 :is(.pTwoPermanents,.pOnePermanents) .card:hover{z-index:6}
-/* Keep both fields clear of the center strip, even as layers resolve. */
+/* Size the token row to the gap between the fixed side slots and the center. */
 @container (aspect-ratio > 1/1){
-  .gameBoardGrid:has(.pTwoPermanents:not(:empty)) .pTwoPitch{grid-row:1/-1;align-self:start;top:calc(25cqh - var(--side-card));height:var(--side-card)}
-  .gameBoardGrid:has(.pTwoPermanents:not(:empty)) .pTwoCount{align-self:start;height:calc(24cqh - var(--side-card));gap:0}
-  .gameBoardGrid:has(.pOnePermanents:not(:empty)) .pOneHands{grid-row:1/-1;align-self:end;bottom:calc(25cqh - var(--side-card));height:var(--side-card)}
-  :is(.pTwoPermanents,.pOnePermanents){grid-row:1/-1;height:11.6cqh}
-  .pTwoPermanents{align-self:start;top:26cqh}
-  .pOnePermanents{align-self:end;bottom:26cqh}
+  :is(.pTwoPermanents,.pOnePermanents){
+    --field-start:calc(2 * var(--side-card) + 3 * var(--gap));
+    --field-height:calc(50cqh - var(--center-height) / 2 - var(--field-start) - var(--gap));
+    grid-row:1/-1;height:var(--field-height);
+    --card-size:min(var(--field-height),11.6cqh,max(5cqw,calc(var(--field-width) / min(4,var(--items)) - 3px)));
+  }
+  .pTwoPermanents{align-self:start;top:var(--field-start)}
+  .pOnePermanents{align-self:end;bottom:var(--field-start)}
 }
 /* Match Talishar's hero column. Additional arsenal cards extend to the left. */
 :is(.pTwoArsenal,.pOneArsenal){
