@@ -20,13 +20,27 @@ function parts(line,n) {
   for(let i=0;i<a.length;i+=n) result.push(a.slice(i,i+n));
   return result;
 }
+// BuildGameState.php emits the bottom layer first. Keep the topmost one last.
+const specialLayers=new Set(['LAYER','TRIGGER','MELD','PRETRIGGER','ABILITY','ATTACK']);
+function parseLayers(line){
+  const groups=[];
+  for(const [kind,owner,source,,extra] of parts(line,7).reverse()){
+    let id=specialLayers.has(kind)?source:kind;
+    const usurped=id==='USURPED';
+    if(usurped)id=extra;
+    const last=groups.at(-1);
+    if(last && last.id===id && last.owner===owner && last.usurped===usurped)last.count++;
+    else groups.push({id,owner,usurped,count:1});
+  }
+  return groups;
+}
 function parseState(data){
   const lines=decoder.decode(data).split(/\r?\n/);
   const hp=lines[0].split(' ');
   if(lines.length<60 || !/^[12]$/.test(lines[54]) || !/^\d+$/.test(lines[41]) ||
      hp.length!==2 || hp.some(v=>!/^[-]?\d+$/.test(v))) throw Error('快照数据不完整');
   return {lines, hp, turn:+lines[41], player:+lines[54], phase:lines[42].split(' ')[0],
-          chain:parts(lines[44],12),stats:lines[45].split(' ')};
+          layers:parseLayers(lines[52]),chain:parts(lines[44],12),stats:lines[45].split(' ')};
 }
 function zones(state,p){
   const result={},offset=(p-1)*18;
@@ -40,10 +54,11 @@ async function check(data,expected,name) {
   if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==expected)
     throw Error(name+' 校验失败，请重新下载录像');
 }
-function clean(text){
+function clean(text,names){
   return text.replace(/<PLAYER[12]COLOR>/g,'').replace(/<[^>]*>/g,'')
     .replace(/\[\[TURN_START:\d+:\d+\]\]/g,'').replace(/&amp;/g,'&')
-    .replace(/&#0?39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').trim();
+    .replace(/&#0?39;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/g,' ')
+    .replace(/\bPlayer[ \t]*([12])\b/gi,(_,id)=>names[id]).trim();
 }
 async function readReplay(file,job){
   if(!file || file.size>64*1024*1024) throw Error('请选择 64 MB 以内的 Talishar 录像 ZIP');
@@ -59,6 +74,7 @@ async function readReplay(file,job){
   if(!zip['replayFormat.json']) throw Error('未找到 V2 快照索引，请选择网站下载的原始 ZIP');
   const f=JSON.parse(decoder.decode(zip['replayFormat.json']));
   const meta=JSON.parse(decoder.decode(zip['replayMetadata.json']));
+  const names=['',String(meta.p1DisplayName??'').trim()||'P1',String(meta.p2DisplayName??'').trim()||'P2'];
   if(f.version!==2 || f.storage!=='state-snapshots' || !Array.isArray(f.steps) ||
     !f.steps.length || f.steps.length>10000) throw Error('仅支持 Talishar V2 快照录像');
   const log=zip['replayLog.txt'], first=zip['origGamestate.txt'];
@@ -90,7 +106,7 @@ async function readReplay(file,job){
     frame.start=events.length;
     const next=f.logOffsets?.[step]??end;
     if(log && next>end){
-      const text=clean(decoder.decode(log.subarray(end,next)));
+      const text=clean(decoder.decode(log.subarray(end,next)),names);
       if(text) events.push(...text.split(/\r?\n/).filter(Boolean));
       end=next;
     }
@@ -98,7 +114,7 @@ async function readReplay(file,job){
     frames.push(frame);
     if(i%80===0) await new Promise(requestAnimationFrame);
   }
-  return {frames,turns,events,names:['',meta.p1DisplayName||'P1',meta.p2DisplayName||'P2'],
+  return {frames,turns,events,names,
           pov:Number(meta.savedByPlayerID)===1?1:2};
 }
 function card(id,badge=''){
@@ -109,31 +125,58 @@ function card(id,badge=''){
   if(/^[A-Za-z0-9_-]+$/.test(id)){
     const img=node('img');
     img.alt=name;
-    img.onerror=()=>{img.remove();el.title=name+' · 本地卡图缺失，请更新卡图'};
+    img.onerror=()=>{img.remove();el.querySelector('.foot')?.remove();el.title=name+' · 本地卡图缺失，请更新卡图'};
     img.src='english/'+id+'.webp'+(revision?'?v='+revision:'');
     el.append(img);
+    // Reproduce Talishar's square board crop using the original local face.
+    // The hover preview and the fanned hands retain the full portrait.
+    if(!/^[A-Z]+$/.test(id)){
+      const foot=node('i','foot');
+      foot.style.backgroundImage='url("'+img.src+'")';
+      el.append(foot);
+    }
   }
   if(badge) el.append(node('b','badge',badge));
   return el;
 }
 function fit(el){
   const n=el.children.length;
-  if(n<2) return;
+  if(!n) return;
   const w=el.firstElementChild.offsetWidth;
-  const shrink=Math.max(0,(n*w-el.clientWidth)/(n-1));
-  el.style.setProperty('--overlap',-(shrink+3)+'px');
+  const hand=el.classList.contains('hand');
+  const gap=hand? -w*.19:3;
+  el.style.setProperty('--overlap',Math.min(gap,(el.clientWidth-n*w)/Math.max(1,n-1))+'px');
+  if(hand)Array.from(el.children).forEach((c,i)=>{
+    const center=i-(n-1)/2;
+    const tilt=center/Math.max(1.5,(n-1)/2);
+    c.style.setProperty('--tilt',(el.id==='top'?-1:1)*tilt*7+'deg');
+    c.style.setProperty('--lift',(el.id==='top'?-1:1)*tilt*tilt*7+'%');
+  });
 }
 function group(area,label='',cls=''){
   const el=node('div','zone '+cls);
-  el.style.gridArea=area;
+  el.style.setProperty('--area',area);
+  el.classList.add(area);
   if(label) {el.classList.add('slot');el.dataset.label=label}
   $('board').append(el);return el;
+}
+function symbol(name,label){
+  const img=node('img','symbol');
+  img.src='symbol-'+name+'.png';img.alt=label;img.title=label;
+  return img;
+}
+function renderHand(hand,cards,hidden){
+  // Keep the current cards (and hover target) across unrelated replay steps.
+  const faces=cards.map(([id])=>hidden?null:id);
+  const key=JSON.stringify([loading,revision,faces]);
+  if(hand.dataset.key===key)return;
+  hand.replaceChildren(...faces.map(id=>card(id)));
+  hand.dataset.key=key;
 }
 function side(state,p,lower){
   const z=zones(state,p), prefix=lower?'pOne':'pTwo';
   const hidden=!lower && $('hide').checked;
-  const hand=$(lower?'bottom':'top');
-  hand.replaceChildren(...z[1].map(([id])=>card(hidden?null:id)));
+  renderHand($(lower?'bottom':'top'),z[1],hidden);
   const eq=z[3].filter(a=>a[0]!=='NONE00');
   const slots={Head:'头',Chest:'胸',Arms:'臂',Legs:'腿',Hero:'英雄',LWep:'武器',RWep:'副手'};
   const grid={Arms:'Hands',LWep:'WeaponLZone',RWep:'WeaponRZone'};
@@ -143,38 +186,93 @@ function side(state,p,lower){
     if(item) el.append(card(item[0],+item[4]?item[4]:''));
   }
   const info=group(prefix+'Count','','info');
-  info.textContent='手牌 '+z[1].length+' · 资源 '+z.energy;
+  const resources=node('span','resources');
+  resources.append(symbol('resource','资源'),z.energy);
+  info.append('手牌 '+z[1].length,resources);
   const arsenal=group(prefix+'Arsenal','备牌区','stack');
+  arsenal.title='Arsenal · 备牌区';
   for(const a of z[5]) arsenal.append(card(hidden && a[1]==='DOWN'?null:a[0]));
   for(const [i,key,title] of [[8,'Graveyard','墓地'],[9,'Pitch','Pitch'],[10,'Banish','放逐'],[2,'Deck','牌库']]){
     const list=z[i],el=group(prefix+key,title);
     if(list.length) el.append(card(i===2?null:list.at(-1)[0]),node('b','pile',list.length));
   }
   const field=group(prefix+'Permanents','','stack');
-  for(const i of [16,6,7,17]) for(const a of z[i]) field.append(card(a[0],i===16?'♥ '+a[2]:''));
+  field.style.setProperty('--items',Math.max(1,z[16].length+z[6].length+z[7].length+z[17].length));
+  for(const i of [16,6,7,17]) for(const a of z[i]){
+    const el=card(a[0],i===16?a[2]:'');
+    if(i===16)el.querySelector('.badge')?.prepend(symbol('health','生命'));
+    field.append(el);
+  }
+}
+const layersBox=node('section','activeLayersBox');
+const layerTitle=node('header','layerTitle');
+const layersList=node('div','activeLayersContents');
+layersBox.hidden=true;
+layersBox.append(layerTitle,layersList);
+document.querySelector('main').append(layersBox);
+let drag;
+layerTitle.onpointerdown=e=>{
+  if(e.button!==0)return;
+  const rect=layersBox.getBoundingClientRect();
+  drag=[e.clientX-rect.left,e.clientY-rect.top];
+  layerTitle.setPointerCapture(e.pointerId);
+};
+layerTitle.onlostpointercapture=()=>{drag=null};
+layerTitle.onpointermove=e=>{
+  if(!drag)return;
+  const bounds=layersBox.parentElement.getBoundingClientRect();
+  layersBox.style.left=Math.max(0,Math.min(bounds.width-layersBox.offsetWidth,e.clientX-bounds.left-drag[0]))+'px';
+  layersBox.style.top=Math.max(0,Math.min(bounds.height-layersBox.offsetHeight,e.clientY-bounds.top-drag[1]))+'px';
+};
+function renderLayers(groups){
+  layersBox.hidden=!groups.length;
+  layersList.replaceChildren();
+  if(!groups.length)return;
+  layersBox.style.setProperty('--num',groups.length);
+  layerTitle.textContent='堆叠 · '+groups.reduce((n,g)=>n+g.count,0);
+  layerTitle.title='拖动标题移动堆叠 · 最右侧先结算';
+  for(const {id,owner,count,usurped} of groups){
+    const el=card(id,'P'+owner);
+    el.title=(game.names[owner]||'P'+owner)+' · '+id.replaceAll('_',' ')+(usurped?' · Usurped':'');
+    if(count>1)el.append(node('b','groupedCardCountBadge','×'+count));
+    layersList.append(el);
+  }
+  const bounds=layersBox.parentElement;
+  if(layersBox.offsetLeft+layersBox.offsetWidth>bounds.clientWidth)
+    layersBox.style.left=Math.max(0,bounds.clientWidth-layersBox.offsetWidth)+'px';
+  if(layersBox.offsetTop+layersBox.offsetHeight>bounds.clientHeight)
+    layersBox.style.top=Math.max(0,bounds.clientHeight-layersBox.offsetHeight)+'px';
+  fit(layersList);
 }
 function render(){
-  $('preview').hidden=true;
   const s=game.frames[pos],t=s.t;
   $('board').replaceChildren();
   side(s,3-camera,false);side(s,camera,true);
+  if(!document.querySelector('.hand .card:hover > img'))$('preview').hidden=true;
   const vitals=node('div','vitals');
-  vitals.style.gridArea='healthWidget';
   function life(p){
-    const box=node('div',p===s.player?'active':'',game.names[p]);
+    const box=node('div',p===s.player?'active':'');
+    box.append(node('span','name',game.names[p]));
     box.append(node('b','',s.hp[p-1]));return box;
   }
   const phase={M:'主阶段',A:'攻击反应',B:'防御',D:'防御反应',INSTANT:'瞬间',OVER:'结束',P:'支付',ARS:'备牌',PDECK:'回合结束'}[s.phase]||'选择';
-  const turn=node('div','','T'+s.turn+' · '+phase);
-  turn.append(node('small','','行动点 '+s.lines[43]));
+  const turn=node('div','turnPhase');
+  turn.append(node('strong','','T'+s.turn),node('span','',phase));
+  const ap=node('small','actionPointCounter'+(s.player!==camera?' actionPointRed':''),s.lines[43]+' AP');
+  ap.title='行动点';
+  turn.append(ap);
   vitals.append(life(3-camera),turn,life(camera));
   $('board').append(vitals);
   const chain=group('combatChain','','combat');
   if(s.chain.length){
-    chain.append(node('span','power','⚔ '+s.stats[22]));
-    for(const a of s.chain)chain.append(card(a[0],'P'+a[1]));
-    chain.append(node('span','power block','◆ '+s.stats[23]));
+    const attack=node('div','currentAttack'),row=node('div','attDefRow');
+    row.append(node('span','attDiv',s.stats[22]),symbol('attack','攻击'),symbol('defense','防御'),node('span','defDiv',s.stats[23]));
+    const [first,...others]=s.chain;
+    attack.append(row,card(first[0],'P'+first[1]));
+    chain.append(attack);
+    for(const a of others)chain.append(card(a[0],'P'+a[1]));
   }
+  renderLayers(s.layers);
   if(s.phase==='OVER') chain.append(node('strong','result',game.names[s.lines[38]]?game.names[s.lines[38]]+' 获胜':'对局结束'));
   $('count').textContent=pos+' / '+(game.frames.length-1);
   $('seek').value=pos;
@@ -194,6 +292,11 @@ function render(){
   for(let i=Math.max(0,s.end-55);i<s.end;i++) log.append(node('p',i>=s.start?'new':'',game.events[i]));
   log.scrollTop=log.scrollHeight;
   document.querySelectorAll('.stack,.hand').forEach(fit);
+  const others=chain.querySelectorAll(':scope > .card');
+  if(others.length>1){
+    const space=chain.clientWidth-chain.firstElementChild.offsetWidth-32;
+    chain.style.setProperty('--chain-gap',Math.min(5,(space-others.length*others[0].offsetWidth)/(others.length-1))+'px');
+  }
   if($('next').disabled) pause();
   if(chain.scrollWidth>chain.clientWidth) chain.classList.add('overflow');
 }
@@ -222,10 +325,53 @@ function seek(n){
   pause();pos=Math.max(0,Math.min(game.frames.length-1,n));render();
 }
 function goTurn(t){if(game.turns[t])seek(game.turns[t].index)}
+const mobile=matchMedia('(max-width: 850px)');
+const controls=['before','transport','after','seek','count','speed','jump','flip'];
+const homes=controls.map(id=>{
+  const home=document.createComment(id);
+  $(id).before(home);
+  return home;
+});
 function panel(open){
   $('panel').hidden=!open;$('tab').hidden=open;document.body.classList.toggle('wide',!open);
+  const compact=game && !open;
+  controls.forEach((id,i)=>{
+    if(compact)$('mini').append($(id));
+    else homes[i].after($(id));
+  });
+  $('mini').hidden=!compact;
+  if(open)$('panel').querySelector('.header').insertBefore($('full'),$('close'));
+  else $('dock').append($('full'));
+  $('dock').hidden=open;
+  layersBox.style.removeProperty('top');
+  layersBox.style.removeProperty('left');
   if(game)render();
 }
+let restorePanel=true;
+function fullscreenChanged(){
+  const active=!!document.fullscreenElement;
+  const label=active?'退出全屏':'全屏';
+  $('full').querySelector('span').textContent=label;
+  $('full').title=label+' (F)';
+  $('full').setAttribute('aria-label',label);
+  $('full').setAttribute('aria-pressed',String(active));
+  panel(active?false:restorePanel);
+}
+async function fullscreen(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else{
+      restorePanel=!$('panel').hidden;
+      await document.documentElement.requestFullscreen();
+    }
+  }catch{
+    notice('浏览器未允许全屏，可使用 F11 并收起面板');
+    setTimeout(()=>notice(''),3500);
+  }
+}
+$('full').onclick=fullscreen;
+document.addEventListener('fullscreenchange',fullscreenChanged);
+mobile.addEventListener('change',()=>{if(!document.fullscreenElement)panel(!mobile.matches)});
 function notice(msg){
   $('error').hidden=!msg;$('error').textContent=msg;
 }
@@ -246,7 +392,8 @@ async function importFile(file){
       button.onclick=()=>goTurn(i);$('timeline').append(button);
       $('jump').add(new Option('第 '+turn+' 回合 · '+game.names[player],i));
     });
-    panel(innerWidth>850);
+    document.body.classList.add('loaded');
+    panel(!mobile.matches && !document.fullscreenElement);
     notice('');
   }catch(e){
     if(job===loading)notice('导入失败 · '+e.message);
@@ -270,6 +417,9 @@ $('before').onclick=()=>goTurn(game.frames[pos].t-1);
 $('after').onclick=()=>goTurn(game.frames[pos].t+1);
 window.onresize=()=>{if(game)render()};
 document.onkeydown=e=>{
+  if(e.code==='KeyF' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat){
+    e.preventDefault();fullscreen();return;
+  }
   if(!game||e.ctrlKey||e.altKey||e.metaKey)return;
   if(e.target.matches('select') && e.code!=='Space')return;
   if(e.code==='Space'){
@@ -282,9 +432,10 @@ document.onkeydown=e=>{
   }
 };
 document.onmouseover=e=>{
-  const img=e.target.closest('.card')?.querySelector('img'),preview=$('preview');
+  const img=e.target.closest('.card')?.querySelector(':scope > img'),preview=$('preview');
   preview.hidden=!img;
   if(img){
+    preview.classList.toggle('square',img.naturalWidth===img.naturalHeight);
     preview.src=img.src;preview.style.left=e.clientX>innerWidth/2?'4vw':'auto';
     preview.style.right=e.clientX>innerWidth/2?'auto':'4vw';
   }
@@ -321,4 +472,4 @@ $('update').onclick=()=>{
   else $('status').textContent='请双击同目录的 Talishar Replay.cmd，在打开的页面中点击更新卡图。';
 };
 if(local)poll();
-if(innerWidth<=850)panel(false);
+panel(!mobile.matches);

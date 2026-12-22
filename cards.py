@@ -10,6 +10,18 @@ DIR = ROOT / 'english'
 API = 'https://api.github.com/repos/Talishar/CardImages/'
 PATH = 'media/uploaded/public/cardimages'
 local = threading.local()
+# Talishar serves these special layer images separately from the English faces.
+LAYER_IMAGES = {
+    'FINALIZECHAINLINK.webp': '277ffa47c9d82d5dd009d734125813dcd3d37bf3',
+    'RESOLUTIONSTEP.webp': '33ae00025bd8a075778e4c0920a4bba3e5f5fbd4',
+    'ENDTURN.webp': 'bf616bf9f34983c791fb624ad557d33e00a27978',
+    'DEFENDSTEP.webp': '068f24b2b3c9b1aecf03475ff1311b642435289d',
+    'RESUMETURN.webp': '2defda57447dae0f99cd67fa54416dfb29a81b93',
+    'WATERYGRAVE.webp': '0c23689c5eb55dbe5dbfd22019fc3fe0c587f979',
+    'ATTACKSTEP.webp': 'a5169a7c5cdf92f8a1dfa7ec8a0fb3a22123f086',
+    'STARTTURN.webp': 'de48e91a062c5002ccd6a16db82a6ae4f14f668b',
+    'ENDPHASE.webp': '3a562a75d5b7d9b6ec1d6320e2ade716b85f73ff',
+}
 
 def get(url, *, image=False):
     if not hasattr(local,'client'):
@@ -29,11 +41,13 @@ def install(item):
     path = DIR / name
     if path.is_file() and digest(path.read_bytes()) == sha:
         return 0
-    url = 'https://images.talishar.net/public/cardimages/english/' + name
+    category = 'cardsquares' if name in LAYER_IMAGES else 'cardimages'
+    url = f'https://images.talishar.net/public/{category}/english/{name}'
     for suffix in ('?v='+sha[:9], ''):
         try:
             data = get(url+suffix, image=True).content
-            if data[8:12] == b'WEBP' and digest(data)==sha:
+            # FINALIZECHAINLINK is a PNG served under a .webp filename.
+            if (data[8:12] == b'WEBP' or (name in LAYER_IMAGES and data.startswith(b'\x89PNG'))) and digest(data)==sha:
                 tmp = path.with_suffix('.part')
                 tmp.write_bytes(data)
                 os.replace(tmp,path)
@@ -51,6 +65,7 @@ def update(report):
     items = [(e['path'],e['sha']) for e in tree['tree'] if re.fullmatch(r'[a-zA-Z0-9_.,!()~ +\'&-]+\.webp',e['path'])]
     if not items or len(items)!=sum(e['path'].endswith('.webp') and e['path']!='.webp' for e in tree['tree']):
         raise ValueError('Unexpected card filenames')
+    items = list(LAYER_IMAGES.items()) + [(name,sha) for name,sha in items if name not in LAYER_IMAGES]
     failed, new = [],0
     report(0,len(items),0,0)
     with futures.ThreadPoolExecutor(max_workers=4) as pool:

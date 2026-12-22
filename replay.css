@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--theme-text:white;--side:clamp(248px,21vw,320px);--card-size:min(10.45dvh,calc((100vw - var(--side) - 100px)/9));font:15px "Segoe UI","Microsoft YaHei",sans-serif}
-body{margin:0;background:#101419;color:#eee;overflow:hidden}
+:root{color-scheme:dark;--theme-text:white;font:15px "Segoe UI","Microsoft YaHei",sans-serif}
+body{margin:0;background:#101419;color:#eee;overflow:hidden;--side:clamp(258px,20vw,308px);--dock:0px}
 [hidden]{display:none!important}
 em{font-style:normal;color:#e5bc82}
 button,select{font:inherit;font-size:13px;padding:8px 10px;background:#222227;border:1px solid #3d3d42;color:#eee;border-radius:5px;cursor:pointer}
@@ -9,24 +9,22 @@ button:disabled,select:disabled{opacity:.47;cursor:default}
 .primary{background:#782326;border-color:#a5413d;font-weight:600}
 .primary:hover:enabled{background:#992e30}
 .replayPanel{width:var(--side)}
-.content{min-height:0;gap:12px}
+.content{min-height:0;gap:10px;padding:12px}
 .row{display:flex;gap:6px}
 .row>*{flex:1;white-space:nowrap}
-#play{flex:2}
-#seek{accent-color:#bd6253;width:100%;margin:2px 0}
+#play{flex:2;min-width:75px}
+#seek{accent-color:#bd6253;width:100%;margin:2px 0;cursor:pointer}
 fieldset{margin:0;border:0;min-width:0;padding:0}
 fieldset section,#events{padding-top:11px;border-top:1px solid #303036}
 .timelineSection{margin-top:12px}
 #jump,#reset{width:100%;margin-top:7px}
 #events{display:flex;flex-direction:column;min-height:125px;flex:1}
-#log{flex:1;overflow:auto;scrollbar-width:thin;font-size:12px;color:#ccc;line-height:1.5;overflow-wrap:anywhere}
-#log p{border-left:2px solid #3c4146;padding-left:7px;margin:4px 0}
+#log{flex:1;overflow:auto;scrollbar-width:thin;font-size:13px;color:#ccc;line-height:1.55;overflow-wrap:anywhere}
+#log p{border-left:2px solid #3c4146;padding:2px 0 2px 7px;margin:4px 0}
 #log p.new{border-color:#d6995d;color:#f2d9ae}
 #status{font-size:12px;line-height:1.5;color:#c5bcc0}
 #status:empty{display:none}
-body.wide{--side:0px}
-main{margin-left:var(--side);height:100dvh;position:relative;background:linear-gradient(#05081060,transparent 46%,#07060933),url('Default.webp') center/cover}
-main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background:linear-gradient(90deg,transparent,#bda88377,transparent)}
+body.wide{--side:0px;--dock:clamp(46px,6dvh,60px)}
 #welcome,#error{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:100%;padding:35px 10px;background:radial-gradient(ellipse,#131e26 10%,transparent 72%)}
 #welcome h1{font:small-caps bold clamp(34px,4.6vw,76px) Georgia,serif;letter-spacing:.02em;margin:22px 0 0;text-shadow:0 4px 12px #000}
 #welcome p{font-size:14px;color:#c9d0d4}
@@ -38,37 +36,304 @@ small{display:block;color:#9aa7b2;font-size:12px}
 .mark b:nth-child(2):after{content:"T"}
 .mark b:last-child{transform:rotate(22deg) translate(-9px,7px)}
 #error{top:auto;bottom:2%;width:max-content;max-width:95%;transform:translateX(-50%);background:#551f20;padding:12px;border-radius:6px;z-index:8}
-.gameBoardGrid{height:78dvh;gap:.55dvh;padding:0 1vw;align-items:center;justify-items:center}
-.hand{display:flex;height:11dvh;align-items:center;justify-content:center;position:relative;z-index:2}
-.hand .card{--size:13.6dvh;margin:0 -.52dvh}
-#top .card,#bottom .card{--size:10.8dvh}
-.zone{width:100%;height:100%;min-width:0;display:flex;justify-content:center;align-items:center;position:relative;gap:3px}
-.slot:empty:before,.slot[data-label]:before{content:attr(data-label);position:absolute;display:grid;place-items:center;inset:3% 16%;border:1px solid #a3b8c232;border-radius:6%;color:#8b999d87;font-size:clamp(9px,1.3vh,13px);background:#070b1036}
-.zone[data-label="备牌区"]:before{inset:3% calc(50% - var(--card-size)*.34)}
-.card{--size:var(--card-size);position:relative;flex:none;height:var(--size);width:calc(var(--size)*.716);border-radius:5%;background:#161312;box-shadow:0 2px 5px #000a;display:grid;place-items:center;cursor:zoom-in}
+.card{--size:var(--card-size);position:relative;flex:none;width:var(--size);height:var(--size);border-radius:7%;background:#161312;box-shadow:0 2px 6px #0009;display:grid;place-items:center;cursor:zoom-in}
 .card img{width:100%;height:100%;position:absolute;inset:0;border-radius:5%}
 .card span{padding:2px;font:600 clamp(8px,1.1vh,14px) Georgia;text-transform:capitalize;text-align:center;overflow-wrap:anywhere;max-height:100%;overflow:hidden;min-width:0}
-.card.back{background:repeating-linear-gradient(45deg,#232022 0 4px,#32282a 4px 6px);border:2px solid #a18a64;cursor:default}
-.card.back:before{content:"◇";font:calc(var(--size)*.46) Georgia;color:#e1bb82}
 .rights{font-size:11px;color:#bbb;line-height:1.5;flex:none}
 .rights summary{cursor:pointer}
 .rights p{margin:5px 0}
 .card:hover{z-index:5;outline:2px solid #ceb48c}
-.badge,.pile{position:absolute;right:-5px;bottom:1px;background:#0b0d11ed;border:1px solid #937a55;padding:1px 4px;color:#fff;font-size:12px;border-radius:4px;z-index:1}
-.pile{right:4%;bottom:0;font-size:clamp(9px,1.3vh,14px);pointer-events:none}
+.badge,.pile{position:absolute;padding:1px 4px;color:#fff;border-radius:4px;z-index:1;pointer-events:none}
 .stack{overflow:visible}
-.stack .card+.card,.hand .card+.card{margin-left:var(--overlap,0)}
-.vitals{display:flex;flex-direction:column;justify-content:space-evenly;text-align:center;align-self:stretch;width:100%;font-size:clamp(10px,1.35vh,15px);color:#e8d1ac}
-.vitals div{overflow-wrap:anywhere}
-.vitals b{display:block;color:#fff;font:bold clamp(21px,3.5vh,40px) Georgia;text-shadow:0 2px 5px #000}
-.vitals .active{color:#ffd687;border-bottom:2px solid #bd9253}
-.info{font-size:clamp(9px,1.3vh,13px);color:#d7c7ab;text-align:center}
-.combat{--card-size:min(10dvh,9vw);height:100%;position:relative;gap:6px}
+.stack .card+.card,.hand .card+.card,.activeLayersContents .card+.card{margin-left:var(--overlap,0)}
+.vitals b{color:#fff;text-shadow:0 2px 5px #000}
+.info{color:#d7c7ab;text-align:center}
 .combat.overflow{overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}
-.vitals small{margin-top:4px;font-size:11px}
-.power{font:bold 2.3vh Georgia;padding:6px 9px;background:#702322;border-radius:5px}
-.block{background:#254466}
+.symbol{width:2.5dvh;height:2.5dvh;object-fit:contain}
+.info .symbol,.badge .symbol{width:1.25em;height:1.25em;vertical-align:middle}
+.card img.symbol{position:static}
+.info{gap:4px;flex-wrap:wrap;align-content:center}
+.currentAttack{display:flex;flex:none;flex-direction:column;align-items:center;gap:.3dvh}
+.attDefRow{display:flex;align-items:center;justify-content:center;gap:.5dvh;color:#fff;font-size:2.4dvh;text-shadow:0 1px 2px #000}
+.layerTitle{font-weight:600;line-height:1.15;cursor:grab;touch-action:none;user-select:none}
+.layerTitle:active{cursor:grabbing}
+.activeLayersContents{display:flex;align-items:center;justify-content:center}
+.groupedCardCountBadge{position:absolute;top:0;right:0;padding:2px 5px;border-radius:4px;background:#111e;color:white;font-weight:bold}
+/* Talishar-FE ActionPointDisplay.module.css, local asset paths. */
+.actionPointDisplay {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+}
+
+.actionPointCounter {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: clamp(0.7rem, 1.5dvh, 0.95rem);
+  padding: 0.5em 0.7em;
+  border-radius: 5px;
+  background: linear-gradient(
+        to bottom,
+        rgba(13, 16, 21, 0.45) 0%,
+        rgba(13, 16, 21, 0.7) 100%
+      )
+      center / 100% 100% no-repeat,
+    url('turnWidget-ActionPointBlueNew.png')
+      center / auto 140% no-repeat,
+    linear-gradient(to bottom, #2a4763 0%, #16242f 100%);
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 4px 12px rgba(0, 0, 0, 0.6);
+  color: var(--theme-text);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px #000, 0 0 4px rgba(0, 0, 0, 0.9),
+    0 0 8px rgba(0, 0, 0, 0.7);
+  transition: background 0.3s ease;
+}
+
+@media (orientation: portrait) {
+  .actionPointCounter {
+    font-size: clamp(0.65rem, 2.8vw, 0.9rem);
+    padding: 0.4em 0.55em;
+  }
+}
+
+.actionPointRed {
+  background: linear-gradient(
+        to bottom,
+        rgba(13, 16, 21, 0.45) 0%,
+        rgba(13, 16, 21, 0.7) 100%
+      )
+      center / 100% 100% no-repeat,
+    url('turnWidget-ActionPointRedNew.png')
+      center / auto 140% no-repeat,
+    linear-gradient(to bottom, #7a261d 0%, #38100c 100%);
+}
+.vitals .actionPointCounter{width:fit-content;margin:5px auto 0;padding:.25em .6em}
 .result{color:#f3d49a;background:#121215ec;padding:8px 14px;border-radius:5px;white-space:nowrap}
 #preview{position:fixed;top:50%;transform:translateY(-50%);height:min(65dvh,48vw);border-radius:4%;box-shadow:0 12px 40px black;pointer-events:none;z-index:12000}
 @media(max-height:800px){.content{gap:7px;padding:9px 12px}.header{padding:9px 12px}.playbackSection{gap:5px}button,select{padding:5px 8px}.timelineSection{margin-top:8px}#events{min-height:95px}}
-@media(max-width:850px){:root{--side:0px}.replayPanel{width:260px}.hand .card{--size:min(12vh,19vw)}.gameBoardGrid{gap:2px}.vitals{font-size:10px}.vitals b{font-size:20px}.card{--size:min(var(--card-size),10vh)}}
+/* Offline adaptation of Talishar-FE's landscape grid. The board itself,
+   not the monitor, sets the available card size in either viewing mode. */
+main{
+  margin-left:var(--side);position:relative;
+  container-type:size;height:calc(100dvh - var(--dock));overflow:hidden;
+  background:linear-gradient(180deg,#2236503b,#0e101688 50%,#44301b30),url('Default.webp') center/cover;
+}
+main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background:linear-gradient(90deg,transparent,#9ca9b875 25%,#9ca9b875 75%,transparent)}
+.gameBoardGrid,.hand,.activeLayersBox{
+  --gap:min(.6cqh,.45cqw);
+  --side-card:min(15.45cqh,11.35cqw);
+  --hero:min(16.5cqh,12.3cqw);
+  --hero-inset:18.8cqh;
+  --hand-start:calc(50% + var(--hero) / 2 + 2cqh);
+  --hand-end:calc(var(--edge) + 2 * var(--side-card) + 3 * var(--gap) + 1cqh);
+  --card-size:var(--side-card);
+  --edge:max(1cqw,(100cqw - 178cqh)/2);
+  --center-height:22.5cqh;
+  --center-left:calc(var(--edge) + var(--side-card) + 2 * var(--gap));
+  --center-right:calc(var(--edge) + 2 * var(--side-card) + 5 * var(--gap));
+  --space:calc((100cqw - var(--center-left) - var(--center-right)) / 3);
+}
+.gameBoardGrid{
+  height:100%;gap:var(--gap);padding:0 var(--edge);place-items:center;
+  grid-template-columns:0 repeat(2,var(--side-card)) minmax(0,1fr) repeat(3,var(--hero)) minmax(0,1fr) repeat(2,var(--side-card)) 0;
+  grid-template-rows:0 repeat(3,var(--side-card)) minmax(0,1fr) 0 0 minmax(0,1fr) repeat(3,var(--side-card)) 0;
+}
+.zone{grid-area:var(--area);min-height:0;width:100%;height:100%;min-width:0;display:flex;justify-content:center;align-items:center;position:relative}
+/* Upper equipment sits on the right, with the head nearest the center. */
+.pTwoHead,.pTwoChest,.pTwoLegs{grid-column:10/11}
+.pTwoHead{grid-row:pTwoLegs}
+.pTwoLegs{grid-row:pTwoHead}
+.pTwoHands{grid-column:9/10}
+.pTwoBanish,.pTwoDeck,.pTwoGraveyard{grid-column:2/3}
+.pTwoCount,.pTwoPitch{grid-column:3/4}
+.slot:empty:before{
+  content:attr(data-label);position:absolute;display:grid;place-items:center;
+  inset:0;box-sizing:border-box;border-radius:7%;background:#090e1733;
+  border:1px solid #bec6d226;color:#b3c0cf88;font-size:clamp(10px,1.4cqh,16px);
+}
+.card>img:not(.symbol){object-fit:cover;object-position:top;border-radius:7%}
+.card .foot{
+  pointer-events:none;position:absolute;bottom:0;width:100%;height:17.4%;
+  background-position:bottom;background-size:100% auto;border-radius:0 0 7% 7% / 0 0 40% 40%;
+}
+.card:has(>img)>span{visibility:hidden}
+.card .badge,.pile{right:1px;bottom:1px;min-width:1.55em;text-align:center;background:#0b0d11eb;border:1px solid #8d7957;font:600 clamp(10px,1.55cqh,18px) 'Segoe UI';line-height:1.35}
+.badge .symbol{height:1em;width:1em}
+.card.back{cursor:default;background:repeating-linear-gradient(45deg,#262127 0 4px,#342b2d 4px 6px);border:2px solid #92795a;box-shadow:inset 0 0 0 4px #141317, inset 0 0 0 5px #796041}
+:is(.pOneDeck,.pTwoDeck) .back:before{
+  content:"DECK";font:700 calc(var(--size)*.17) Georgia,serif;letter-spacing:.08em;
+  color:#e4ca9f;text-shadow:0 2px 4px #000;
+}
+:is(.pOneHero,.pOneWeaponLZone,.pOneWeaponRZone,.pTwoHero,.pTwoWeaponLZone,.pTwoWeaponRZone){
+  --card-size:var(--hero);height:var(--hero);
+}
+:is(.pOneHero,.pOneWeaponLZone,.pOneWeaponRZone){grid-row:1/-1;align-self:end;bottom:var(--hero-inset)}
+:is(.pTwoHero,.pTwoWeaponLZone,.pTwoWeaponRZone){grid-row:1/-1;align-self:start;top:var(--hero-inset)}
+.pOneHero .card,.pTwoHero .card{box-shadow:0 0 0 1px #c2a87599,0 3px 12px #0009}
+:is(.pTwoPermanents,.pOnePermanents){
+  grid-column:3 / 5;align-items:center;justify-content:flex-start;
+  --field-width:calc(50cqw - var(--edge) - var(--side-card) - var(--hero) * 1.5 - var(--gap) * 4);
+  --card-size:min(11.6cqh,max(5cqw,calc(var(--field-width) / min(4,var(--items)) - 3px)));
+}
+:is(.pTwoPermanents,.pOnePermanents) .card:hover{z-index:6}
+/* Keep both fields clear of the center strip, even as layers resolve. */
+@container (aspect-ratio > 1/1){
+  .gameBoardGrid:has(.pTwoPermanents:not(:empty)) .pTwoPitch{grid-row:1/-1;align-self:start;top:calc(25cqh - var(--side-card));height:var(--side-card)}
+  .gameBoardGrid:has(.pTwoPermanents:not(:empty)) .pTwoCount{align-self:start;height:calc(24cqh - var(--side-card));gap:0}
+  .gameBoardGrid:has(.pOnePermanents:not(:empty)) .pOneHands{grid-row:1/-1;align-self:end;bottom:calc(25cqh - var(--side-card));height:var(--side-card)}
+  :is(.pTwoPermanents,.pOnePermanents){grid-row:1/-1;height:11.6cqh}
+  .pTwoPermanents{align-self:start;top:26cqh}
+  .pOnePermanents{align-self:end;bottom:26cqh}
+}
+/* Match Talishar's hero column. Additional arsenal cards extend to the left. */
+:is(.pTwoArsenal,.pOneArsenal){
+  grid-column:6/7;--card-size:var(--hero);height:var(--card-size);
+}
+:is(.pTwoArsenal,.pOneArsenal):has(.card+.card){
+  grid-column:5/7;justify-content:flex-end;
+}
+@container (aspect-ratio > 1/1){
+  .pTwoArsenal,.pOneArsenal{grid-row:1/-1;--inset:calc(var(--hero-inset) - var(--hero) - var(--gap))}
+  .pTwoArsenal{align-self:start;top:var(--inset)}
+  .pOneArsenal{align-self:end;bottom:var(--inset)}
+}
+:is(.pTwoCount,.pOneCount){flex-direction:column;font-size:clamp(11px,1.65cqh,20px);gap:6px}
+.resources{display:flex;align-items:center;gap:5px;font-size:1.2em;color:white}
+.hand{
+  display:flex;justify-content:center;z-index:2;
+  position:absolute;left:var(--hand-start);right:var(--hand-end);height:18cqh;
+  pointer-events:none;
+}
+#top{top:2.2cqh;align-items:flex-start}
+#bottom{bottom:2.2cqh;align-items:flex-end}
+#top .card,#bottom .card{
+  --size:min(16cqh,11.5cqw);width:calc(var(--size)*.716);pointer-events:auto;
+  transform:translateY(var(--lift,0%)) rotate(var(--tilt,0deg));
+}
+.hand .foot{display:none}
+.vitals{
+  display:flex;flex-direction:column;text-align:center;
+  grid-column:9/10;grid-row:4/10;align-self:center;justify-self:center;
+  width:90%;max-height:32cqh;height:100%;padding:.7cqh;gap:.55cqh;
+  border-radius:9px;background:linear-gradient(#191c24,#0e1116);
+  border:1px solid #ffffff30;box-shadow:0 4px 20px #0009;
+  font:600 clamp(10px,1.5cqh,18px) 'Segoe UI';color:#d8dee6;
+}
+.vitals>div{border-radius:5px;display:flex;align-items:center;justify-content:center;flex-direction:column;flex:1;min-height:0}
+.vitals>div:first-child{background:linear-gradient(#742e30,#421b20)}
+.vitals>div:last-child{background:linear-gradient(#30587c,#172f4c)}
+.vitals .active{box-shadow:inset 0 0 0 1px #dbbc7c;border:0;color:#ffdea0}
+.name{max-width:94%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.vitals b{font:700 clamp(20px,4.1cqh,56px)/1.08 'Segoe UI';font-variant-numeric:tabular-nums}
+.turnPhase{font-size:clamp(10px,1.35cqh,16px)}
+.turnPhase strong{font-size:1.2em;color:#e6c796}
+.vitals .actionPointCounter{font-size:1em;margin-top:.2cqh}
+.combat{
+  grid-column:3/9;grid-row:4/10;
+  --card-size:min(16.5cqh,12cqw);height:var(--center-height);justify-self:start;
+  margin-left:calc(var(--space) + 2 * var(--gap));
+  width:calc(100% - var(--space) - 4 * var(--gap));gap:0;align-items:center;
+  padding:.6cqh;border:1px solid #fff3;border-radius:10px;background:#0c0e12ef;
+}
+.combat:empty{visibility:hidden}
+.combat>.card+.card{margin-left:var(--chain-gap,5px)}
+.combat>.card,.currentAttack{align-self:end}
+.currentAttack{margin-right:1.4cqh}
+.attDefRow{font-weight:600;font-size:2.25cqh}
+.attDefRow img{height:2.5cqh;width:2.5cqh}
+.result{position:absolute;right:0;top:0;background:#211d19;z-index:7}
+.activeLayersBox{
+  position:absolute;z-index:99;border:1px solid #ffffff30;border-radius:10px;
+  top:calc((100cqh - var(--center-height)) / 2);left:var(--center-left);
+  --layer-size:min(16.5cqh,max(6.5cqh,calc((var(--space) - 3cqh) / var(--num))));
+  width:var(--space);height:var(--center-height);display:flex;flex-direction:column;
+  padding:.6cqh .75cqh;background:#0c0e12ef;box-shadow:0 4px 12px #0006;
+}
+.layerTitle{font-size:clamp(11px,1.65cqh,17px);padding:.4cqh 0;color:#dfc598;text-align:center}
+.activeLayersContents{flex:1}
+.activeLayersContents .card{--size:var(--layer-size)}
+.activeLayersContents .badge,.groupedCardCountBadge{font-size:clamp(8px,1.2cqh,14px);padding:0 2px}
+.activeLayersContents .card:hover{z-index:5}
+#preview{height:min(64dvh,49vw)}
+#preview.square{height:min(48dvh,44vw)}
+/* A single transport moves between the sidebar and the full-width dock. */
+.header{gap:8px;padding:12px}
+.header h3{flex:1;font-size:13px}
+#full{display:flex;align-items:center;gap:5px;padding:5px 7px;font-size:12px}
+#full[aria-pressed=true] .expand,#full[aria-pressed=false] .shrink{display:none}
+#transport svg{display:block;margin:auto;fill:currentColor}
+#dock{position:fixed;inset:auto 0 0;height:var(--dock);z-index:100;display:flex;gap:12px;align-items:center;padding:4px 1.1vw;background:#111216;border-top:1px solid #ffffff24;justify-content:space-between}
+#mini{flex:1;min-width:0;max-width:1480px;display:flex;align-items:center;gap:8px}
+#dock :is(button,select){height:34px;white-space:nowrap;padding:0 9px;margin:0}
+#mini #transport{gap:4px}
+#mini #jump{width:clamp(98px,14vw,220px);text-overflow:ellipsis}
+#mini #seek{min-width:45px;flex:1}
+#mini #count{font:13px 'Segoe UI';color:#c7c7cd;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:1000px){
+  #mini #before,#mini #after{display:none}
+}
+@media(max-width:850px){
+  body{--side:0px}
+  .replayPanel{width:min(300px,100vw)}
+  #mini #flip,#mini #count{display:none}
+  #dock,#mini{gap:4px}
+  #dock :is(button,select){font-size:12px;padding:0 5px}
+}
+@media(max-width:620px){
+  body.wide{--dock:85px}
+  #dock{flex-wrap:wrap;align-content:center;justify-content:center}
+  #mini{display:contents}
+  #mini #seek{order:9;flex:1 0 95%;margin-inline:10px}
+  #mini #jump{order:10;flex:1;height:23px}
+  #full span{display:none}
+  #play{min-width:54px}
+}
+@container (max-aspect-ratio:1/1){
+  .gameBoardGrid,.hand,.activeLayersBox{--side-card:11cqw;--hero:12.3cqw;--edge:1cqw;--center-height:13cqh;--center-left:calc(var(--edge) + var(--gap));--space:30cqw}
+  .gameBoardGrid{grid-template-rows:0 repeat(3,1fr) .5fr 0 0 .5fr repeat(3,1fr) 0}
+  .gameBoardGrid .slot{height:var(--card-size)}
+  .vitals{width:12cqw;max-height:min(31cqh,47cqw);justify-self:end;padding:.55cqw;font-size:clamp(9px,2.3cqw,14px)}
+  .turnPhase{font-size:clamp(9px,2.3cqw,14px)}
+  .vitals b{font-size:min(5cqw,3cqh)}
+  :is(.pTwoHero,.pTwoWeaponLZone,.pTwoWeaponRZone){grid-row:3/4;align-self:center;top:auto}
+  :is(.pOneHero,.pOneWeaponLZone,.pOneWeaponRZone){grid-row:10/11;align-self:center;bottom:auto}
+  .combat{grid-column:2/9;grid-row:5/9;--card-size:min(12cqw,9cqh);width:calc(96% - var(--space))}
+  .gameBoardGrid :is(.pOnePermanents,.pTwoPermanents){grid-column:3/9;--card-size:var(--side-card);width:96%;justify-self:start}
+  .activeLayersBox{--layer-size:min(12cqw,8cqh,max(6cqw,calc((var(--space) - 2cqh) / var(--num))))}
+  .activeLayersContents .badge{font-size:clamp(8px,1.2cqw,11px)}
+  #top{top:1.8cqh}
+  #bottom{bottom:1.8cqh}
+  #top .card,#bottom .card{--size:min(13cqw,12cqh)}
+  .gameBoardGrid .info{font-size:10px;gap:0}
+  .gameBoardGrid .card .badge,.gameBoardGrid .pile{font-size:9px;padding:0 2px}
+}
+@container (max-aspect-ratio:3/5){
+  .hand{left:22%;right:22%}
+  .pTwoArsenal,.pOneArsenal{grid-row:1/-1;--inset:calc(21.5cqh - var(--hero) - var(--gap))}
+  .pTwoArsenal{align-self:start;top:var(--inset)}
+  .pOneArsenal{align-self:end;bottom:var(--inset)}
+  #top .card,#bottom .card{--size:min(18cqw,9cqh)}
+  :is(.pTwoHero,.pTwoWeaponLZone,.pTwoWeaponRZone){grid-row:1/-1;align-self:start;top:21.5cqh}
+  :is(.pOneHero,.pOneWeaponLZone,.pOneWeaponRZone){grid-row:1/-1;align-self:end;bottom:21.5cqh}
+}
+@container (max-height:550px){
+  .vitals{max-height:34cqh;gap:1px;font-size:clamp(8px,2.35cqh,11px)}
+  .vitals b{font-size:4.3cqh}
+  .vitals .actionPointCounter{padding:0 3px}
+  .turnPhase{font-size:clamp(8px,2.2cqh,10px)}
+  .layerTitle{font-size:9px}
+  .card .badge,.pile{font-size:8px;padding:0 2px}
+  :is(.pTwoCount,.pOneCount){font-size:10px;gap:1px}
+}
+@container (max-aspect-ratio:1/1) and (max-height:550px){
+  .vitals{max-height:32cqh}
+  .vitals b{font-size:3.6cqh}
+}
+@media(prefers-reduced-motion:reduce){.replayPanel{transition:none;animation:none}}

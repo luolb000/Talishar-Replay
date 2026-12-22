@@ -38,12 +38,16 @@ GitHub supplies file names and checksums from Talishar's [CardImages](https://gi
 
 ## Controls and limits
 
+- Click **全屏** or press F to enter full screen. Press F or Esc to exit. Playback controls move to the bottom. Click **回放面板** to see the log and more options.
 - Press Space to play or pause. Enable **空格键单步前进** to advance one step with Space. Use the arrow keys to step backward or forward.
 - Drag the slider, pick a turn by player, or change speed from 0.5× to 3×. At 1× each snapshot lasts one second. The replay does not reproduce the original thinking time.
-- Hover to enlarge cards. **切换视角** swaps seats, **隐藏对手手牌** hides the opposing hand, and **静音** mutes sounds.
+- Hover over a square card on the board to see the full face. **切换视角** swaps seats, **隐藏对手手牌** hides the opposing hand, and **静音** mutes sounds.
+- Drag the **堆叠** header to move the active layers. The top of the stack is on the right. Consecutive identical cards with the same controller share a count badge. Run the image updater to fetch nine additional step images from Talishar.
 - Only V2 `state-snapshots` archives are supported, up to 64 MiB and 10,000 steps. If validation fails, download the original replay again. Some prompts, effects and animations may differ from the live game.
 
 ## Credits
+
+Combat, resource and health symbols and action point backgrounds come from Talishar-FE’s src/img. Stack order and grouping follow BuildGameState.php and ActiveLayersZone.
 
 Card images © Legend Story Studios. See the [LSS asset terms](https://legacy.fabtcg.com/en/resources/terms-use-licensed-assets/) for restrictions on third-party applications, commercial entities and monetization. Permission is revocable.
 
