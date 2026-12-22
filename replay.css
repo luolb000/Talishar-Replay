@@ -48,13 +48,10 @@ small{display:block;color:#9aa7b2;font-size:12px}
 .stack .card+.card,.hand .card+.card,.activeLayersContents .card+.card{margin-left:var(--overlap,0)}
 .vitals b{color:#fff;text-shadow:0 2px 5px #000}
 .info{color:#d7c7ab;text-align:center}
-.combat.overflow{overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}
 .symbol{width:2.5dvh;height:2.5dvh;object-fit:contain}
 .info .symbol,.badge .symbol{width:1.25em;height:1.25em;vertical-align:middle}
 .card img.symbol{position:static}
 .info{gap:4px;flex-wrap:wrap;align-content:center}
-.currentAttack{display:flex;flex:none;flex-direction:column;align-items:center;gap:.3dvh}
-.attDefRow{display:flex;align-items:center;justify-content:center;gap:.5dvh;color:#fff;font-size:2.4dvh;text-shadow:0 1px 2px #000}
 .layerTitle{font-weight:600;line-height:1.15;cursor:grab;touch-action:none;user-select:none}
 .layerTitle:active{cursor:grabbing}
 .activeLayersContents{display:flex;align-items:center;justify-content:center}
@@ -238,17 +235,56 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
 .vitals .actionPointCounter{font-size:1em;margin-top:.2cqh}
 .combat{
   grid-column:3/9;grid-row:4/10;
-  --card-size:min(16.5cqh,12cqw);height:var(--center-height);justify-self:start;
+  --bar-height:clamp(17px,3.45cqh,40px);
+  --card-size:min(16.5cqh,12cqw,calc(var(--center-height) - var(--bar-height) - 2.2cqh - 2px));
+  height:var(--center-height);justify-self:start;
   margin-left:calc(var(--space) + 2 * var(--gap));
-  width:calc(100% - var(--space) - 4 * var(--gap));gap:0;align-items:center;
+  width:calc(100% - var(--space) - 4 * var(--gap));gap:.5cqh;flex-direction:column;
   padding:.6cqh;border:1px solid #fff3;border-radius:10px;background:#0c0e12ef;
 }
 .combat:empty{visibility:hidden}
-.combat>.card+.card{margin-left:var(--chain-gap,5px)}
-.combat>.card,.currentAttack{align-self:end}
-.currentAttack{margin-right:1.4cqh}
-.attDefRow{font-weight:600;font-size:2.25cqh}
-.attDefRow img{height:2.5cqh;width:2.5cqh}
+.pitchReturn{
+  position:absolute;grid-column:3/9;grid-row:1/-1;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(106cqh,calc(100% - 2 * var(--gap)));padding:1.3cqh 1.5cqw;
+  background:#030304;border:1px solid #38383f;border-radius:10px;box-shadow:0 5px 16px #0006;
+  --card-size:min(13cqh,13cqw);
+}
+.pitchReturn header{display:flex;align-items:center;justify-content:space-between;gap:.2em 1em;flex-wrap:wrap;color:#ddd;font-size:clamp(12px,2.1cqh,23px)}
+.pitchReturn strong{overflow-wrap:anywhere}
+.pitchReturn header span{font-size:max(10px,.73em);color:#dac198}
+.pitchCards{display:flex;gap:1cqh;overflow-x:auto;scrollbar-width:thin;padding:4px;margin:1cqh -4px 0}
+.pitchCards .returning{outline:2px solid #e7b55d}
+.pitchCards .badge{background:#f3c472;color:#201609;border-color:#201609;font-weight:700}
+@container (max-aspect-ratio:1/1){
+  .pitchReturn{grid-column:2/9;padding:1.8cqw 2cqw;--card-size:15cqw}
+  .pitchReturn header{font-size:clamp(12px,3cqw,20px)}
+  .pitchCards{gap:1.5cqw}
+}
+.card img.onChain{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;filter:drop-shadow(0 0 1px #ffe2a8);z-index:1}
+.card:has(.onChain) .badge{z-index:2}
+.card :is(.equipmentCount,.soulCount){left:1px;right:auto;color:#ffe1a3;border-color:#d6a85f;background:#100e0bfa}
+.chainBar,.chainRail,.chainLink,.chainSide,.attDefRow>div{display:flex;align-items:center}
+.chainBar{width:100%;height:var(--bar-height);gap:1cqh;padding:0 .6cqh;white-space:nowrap;color:#e9c789;font:600 clamp(10px,1.5cqh,17px) 'Segoe UI',sans-serif}
+.chainRail{height:100%;gap:1.5cqh;overflow-x:auto;scrollbar-width:none;flex:1;padding-inline:.4cqh;background:url('gold-chain.webp') left center/auto 75% repeat-x}
+.chainLink{
+  flex:none;gap:.4cqh;justify-content:center;min-width:var(--bar-height);height:100%;padding:0 .55cqh;
+  border-radius:1.5cqh;border:1px solid #956732;background:#191712;color:#fee4ad;
+  font:bold clamp(10px,1.65cqh,20px) 'Segoe UI';font-variant-numeric:tabular-nums;
+}
+.chainLink .symbol{height:75%;width:auto}
+.chainLink.shown,.chainLink:hover:enabled{border-color:#ffdc8c;background:#63411c;color:white}
+.chainLink:focus-visible{outline:2px solid white;outline-offset:-3px}
+.chainStatus{color:#bec9d6;min-width:6.7em;text-align:right}
+.chainStatus.hit{color:#ffb165}
+.chainBody{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;width:100%;flex:1;min-height:0}
+.chainSide{min-width:0}
+.attackSide{justify-content:flex-end}
+.chainSide .card+.card{margin-left:var(--overlap,0)}
+.chainSide.scrollable{overflow-x:auto;scrollbar-width:thin;justify-content:flex-start}
+.attDefRow{display:grid;gap:1cqh;margin:0 1.25cqh;color:white;font:700 clamp(12px,2.5cqh,32px)/1.2 'Segoe UI';font-variant-numeric:tabular-nums}
+.attDefRow>div{gap:.5cqh;justify-content:space-between}
+.attDefRow img{height:1.1em;width:1.1em}
+.attDiv{color:#ffed99}
 .result{position:absolute;right:0;top:0;background:#211d19;z-index:7}
 .activeLayersBox{
   position:absolute;z-index:99;border:1px solid #ffffff30;border-radius:10px;
@@ -264,6 +300,35 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
 .activeLayersContents .card:hover{z-index:5}
 #preview{height:min(64dvh,49vw)}
 #preview.square{height:min(48dvh,44vw)}
+.inspectPile,.inspectPile:hover:enabled{background:none;border:none;padding:0;border-radius:7%}
+.inspectPile .card{cursor:pointer}
+.inspectPile:is(:hover,:focus-visible){outline:2px solid #ceb48c}
+#pileViewer{
+  width:min(1120px,94vw);max-width:96vw;max-height:88dvh;padding:0;
+  color:#eee;background:#0d0e11;border:1px solid #49474a;border-radius:12px;
+  box-shadow:0 16px 60px #000a;
+}
+#pileViewer[open]{display:flex;flex-direction:column}
+#pileViewer::backdrop{background:#030508af}
+#pileViewer header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #343438;background:#17181c}
+#pileTitle{font-size:clamp(15px,2.1dvh,20px);margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pileTotal{color:#edc587;font-size:14px;white-space:nowrap}
+#pileClose{margin-left:auto;font:22px/1 'Segoe UI';padding:4px 9px}
+#pileCards{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(136px,26vw),1fr));
+  gap:clamp(6px,1vw,12px);padding:clamp(9px,1.5vw,18px);
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+#pileCards .card{width:100%;height:auto;aspect-ratio:5/7}
+#pileCards .card>img{object-fit:fill}
+#pileCards .foot{display:none}
+#pileCards .back span{color:#e4ca9f;font:600 14px 'Segoe UI'}
+#pileCards p{grid-column:1/-1;text-align:center;color:#bdbcc3;padding:3vh 0}
+#pileCards:focus-visible{outline:1px solid #ceb48c;outline-offset:-2px}
+#pileViewer #preview{height:min(72dvh,52vw)}
+@media(pointer:coarse){
+  #pileViewer #preview{height:min(76dvh,108vw);left:50%!important;transform:translate(-50%,-50%);pointer-events:auto}
+}
 /* A single transport moves between the sidebar and the full-width dock. */
 .header{gap:8px;padding:12px}
 .header h3{flex:1;font-size:13px}
@@ -305,7 +370,14 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
   .vitals b{font-size:min(5cqw,3cqh)}
   :is(.pTwoHero,.pTwoWeaponLZone,.pTwoWeaponRZone){grid-row:3/4;align-self:center;top:auto}
   :is(.pOneHero,.pOneWeaponLZone,.pOneWeaponRZone){grid-row:10/11;align-self:center;bottom:auto}
-  .combat{grid-column:2/9;grid-row:5/9;--card-size:min(12cqw,9cqh);width:calc(96% - var(--space))}
+  .combat{grid-column:2/9;grid-row:5/9;--bar-height:min(5cqw,3cqh);--card-size:min(12cqw,8cqh);width:calc(96% - var(--space))}
+  .chainLabel{display:none}
+  .chainBar{gap:.5cqw;font-size:min(2.5cqw,1.5cqh);padding:0}
+  .chainStatus{min-width:6.2em}
+  .chainRail{gap:.7cqw;padding:0}
+  .chainLink{font-size:min(2.5cqw,1.6cqh);padding:0 .55cqw;gap:0}
+  .attDefRow{font-size:min(3.1cqw,2cqh);gap:.7cqh;margin:0 .7cqw}
+  .attDefRow>div{gap:.3cqw}
   .gameBoardGrid :is(.pOnePermanents,.pTwoPermanents){grid-column:3/9;--card-size:var(--side-card);width:96%;justify-self:start}
   .activeLayersBox{--layer-size:min(12cqw,8cqh,max(6cqw,calc((var(--space) - 2cqh) / var(--num))))}
   .activeLayersContents .badge{font-size:clamp(8px,1.2cqw,11px)}
@@ -325,6 +397,8 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
   :is(.pOneHero,.pOneWeaponLZone,.pOneWeaponRZone){grid-row:1/-1;align-self:end;bottom:21.5cqh}
 }
 @container (max-height:550px){
+  .chainLabel{display:none}
+  .attDefRow{font-size:clamp(9px,2.6cqh,13px)}
   .vitals{max-height:34cqh;gap:1px;font-size:clamp(8px,2.35cqh,11px)}
   .vitals b{font-size:4.3cqh}
   .vitals .actionPointCounter{padding:0 3px}

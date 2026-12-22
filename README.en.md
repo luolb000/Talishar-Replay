@@ -42,12 +42,16 @@ GitHub supplies file names and checksums from Talishar's [CardImages](https://gi
 - Press Space to play or pause. Enable **空格键单步前进** to advance one step with Space. Use the arrow keys to step backward or forward.
 - Drag the slider, pick a turn by player, or change speed from 0.5× to 3×. At 1× each snapshot lasts one second. The replay does not reproduce the original thinking time.
 - Hover over a square card on the board to see the full face. **切换视角** swaps seats, **隐藏对手手牌** hides the opposing hand, and **静音** mutes sounds.
+- The gold number at the bottom left of a hero shows their Soul count. Before Teklovossen transforms, the number on each equipment stack includes the top card.
+- Click either player's graveyard or banished zone to pause and browse all cards from top to bottom. Hover or tap to enlarge a card. Press Esc or click outside to close. **隐藏对手手牌** also hides the opponent's face-down banished cards.
+- Hover over a combat chain number to preview that link. Click to pause and inspect it without seeking. The last number returns to the latest link. Power appears above defense. A chain overlay marks equipment still on the chain at the current replay step.
+- When the replay prompts a player to put pitched cards on the bottom of their deck, gold outlines mark the cards returned in that step. Numbers show the order, starting at 1. If the next snapshot cannot confirm the order, only the available cards appear. **隐藏对手手牌** also conceals the opponent's pitch cards during this step.
 - Drag the **堆叠** header to move the active layers. The top of the stack is on the right. Consecutive identical cards with the same controller share a count badge. Run the image updater to fetch nine additional step images from Talishar.
 - Only V2 `state-snapshots` archives are supported, up to 64 MiB and 10,000 steps. If validation fails, download the original replay again. Some prompts, effects and animations may differ from the live game.
 
 ## Credits
 
-Combat, resource and health symbols and action point backgrounds come from Talishar-FE’s src/img. Stack order and grouping follow BuildGameState.php and ActiveLayersZone.
+Chain art, combat, resource and health symbols and action point backgrounds come from Talishar-FE’s src/img. Stack and combat history follow BuildGameState.php, GetPopupAPI.php, ActiveLayersZone, ChainLinks and ChainLinkSummary.
 
 Card images © Legend Story Studios. See the [LSS asset terms](https://legacy.fabtcg.com/en/resources/terms-use-licensed-assets/) for restrictions on third-party applications, commercial entities and monetization. Permission is revocable.
 
