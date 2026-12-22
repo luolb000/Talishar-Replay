@@ -11,12 +11,14 @@ API = 'https://api.github.com/repos/Talishar/CardImages/'
 PATH = 'media/uploaded/public/cardimages'
 local = threading.local()
 
-def get(url):
+def get(url, *, image=False):
     if not hasattr(local,'client'):
         local.client = requests.Session()
         local.client.mount('https://',HTTPAdapter(max_retries=1))
-    r = local.client.get(url,timeout=(8,25))
+    r = local.client.get(url,timeout=(8,25),allow_redirects=not image)
     r.raise_for_status()
+    if image and r.status_code != 200:
+        raise requests.RequestException('Unexpected response from Talishar')
     return r
 
 def digest(b):
@@ -24,14 +26,13 @@ def digest(b):
 
 def install(item):
     name, sha = item
-    path = (ROOT if name == 'CardBack.webp' else DIR) / name
+    path = DIR / name
     if path.is_file() and digest(path.read_bytes()) == sha:
         return 0
-    for base in ('https://images.talishar.net/public/cardimages/english/',
-                 'https://images.talishar.net/public/cardimages/english/',
-                 'https://raw.githubusercontent.com/Talishar/CardImages/main/'+PATH+'/english/'):
+    url = 'https://images.talishar.net/public/cardimages/english/' + name
+    for suffix in ('?v='+sha[:9], ''):
         try:
-            data = get(base+name+('' if base.startswith('https://raw') else '?v='+sha[:9])).content
+            data = get(url+suffix, image=True).content
             if data[8:12] == b'WEBP' and digest(data)==sha:
                 tmp = path.with_suffix('.part')
                 tmp.write_bytes(data)
@@ -50,12 +51,9 @@ def update(report):
     items = [(e['path'],e['sha']) for e in tree['tree'] if re.fullmatch(r'[a-zA-Z0-9_.,!()~ +\'&-]+\.webp',e['path'])]
     if not items or len(items)!=sum(e['path'].endswith('.webp') and e['path']!='.webp' for e in tree['tree']):
         raise ValueError('Unexpected card filenames')
-    # The default back lives on the image server outside the card manifest.
-    if not (ROOT / 'CardBack.webp').is_file():
-        items.append(('CardBack.webp','eb11a014162b10ebf33daf80846376b76f879b7f'))
     failed, new = [],0
     report(0,len(items),0,0)
-    with futures.ThreadPoolExecutor(max_workers=10) as pool:
+    with futures.ThreadPoolExecutor(max_workers=4) as pool:
         jobs={pool.submit(install,item):item[0] for item in items}
         for i,job in enumerate(futures.as_completed(jobs),1):
             result=job.result()

@@ -34,7 +34,7 @@ python3 -m venv .venv
 
 In the newly opened page, click **更新卡图**. The launcher listens only on 127.0.0.1. Keep the terminal open until the scan finishes. If the browser does not open, use the address printed in the terminal.
 
-The updater checks the English [CardImages](https://github.com/Talishar/CardImages) manifest against local files, then fetches missing or changed artwork from Talishar or GitHub. Click again to retry interrupted downloads. Keep `english/` and `CardBack.webp` when upgrading. Once installed, open the HTML file directly for offline playback.
+GitHub supplies file names and checksums from Talishar's [CardImages](https://github.com/Talishar/CardImages) manifest. **All card faces come exclusively from `images.talishar.net`**. The updater rejects redirects and mismatched files. It keeps existing images on failure. Click again to retry. Keep `english/` when upgrading. The card back is drawn with CSS. Once installed, open the HTML file directly for offline playback.
 
 ## Controls and limits
 
@@ -44,6 +44,8 @@ The updater checks the English [CardImages](https://github.com/Talishar/CardImag
 - Only V2 `state-snapshots` archives are supported, up to 64 MiB and 10,000 steps. If validation fails, download the original replay again. Some prompts, effects and animations may differ from the live game.
 
 ## Credits
+
+Card images © Legend Story Studios. See the [LSS asset terms](https://legacy.fabtcg.com/en/resources/terms-use-licensed-assets/) for restrictions on third-party applications, commercial entities and monetization. Permission is revocable.
 
 The viewer uses [Talishar-FE](https://github.com/Talishar/Talishar-FE) grid and replay panel styles, playmat and audio. The parser follows the [Talishar](https://github.com/Talishar/Talishar) replay and game state formats. See [source references](README.md#隐私与来源) for upstream revisions.
 

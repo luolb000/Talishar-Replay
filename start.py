@@ -51,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
         path=unquote(urlsplit(self.path).path)[1:] or 'Talishar Replay.html'
         if path=='status': return self.status()
         card=re.fullmatch(r'english/[\w-]+\.webp',path)
-        if not card and path not in ('Talishar Replay.html','upstream.css','replay.css','fflate.js','replay.js','Default.webp','CardBack.webp','drawing_cards.wav','sword-clash.wav'):
+        if not card and path not in ('Talishar Replay.html','upstream.css','replay.css','fflate.js','replay.js','Default.webp','drawing_cards.wav','sword-clash.wav'):
             return self.send_error(404)
         file=root/path
         if not file.is_file() or file.is_symlink(): return self.send_error(404)
