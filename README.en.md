@@ -2,7 +2,9 @@
 
 [简体中文](README.md) · [Download ZIP](https://github.com/luolb000/Talishar-Replay/archive/refs/heads/main.zip)
 
-An unofficial offline viewer for Flesh and Blood matches recorded by [Talishar](https://talishar.net/). Select **English** from the **中文** menu in the panel header or bottom toolbar. The browser remembers your choice when storage is enabled. You can switch languages during playback without losing your place. Card images stay in English and the game log keeps its original wording.
+Talishar Replay is an unofficial offline viewer for [Talishar](https://talishar.net/) V2 replays with an **English and Simplified Chinese interface**. Review a **Flesh and Blood** match turn by turn in your browser, including both players’ hands, equipment, cards in play, life totals, combat chains and game log.
+
+The interface defaults to Simplified Chinese. Choose **English** or **中文** from the language menu in the panel header or bottom toolbar. You can switch during playback without losing your place. The browser remembers your choice when storage is enabled. Both languages use English card images and preserve the original game log.
 
 ## Watch a replay
 

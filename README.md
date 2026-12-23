@@ -2,9 +2,9 @@
 
 [English guide](README.en.md) · [下载播放器](https://github.com/luolb000/Talishar-Replay/archive/refs/heads/main.zip)
 
-在浏览器里离线回看 **Flesh and Blood** 对局。把从 [Talishar](https://talishar.net/) 下载的 V2 录像 ZIP 拖进页面，就能按回合查看双方手牌、装备、场上卡牌、生命值、战斗链和同步日志。
+Talishar Replay 是一款支持**简体中文和英文界面**的离线对战录像播放器。将从 [Talishar](https://talishar.net/) 下载的 V2 录像 ZIP 拖入浏览器，就能按回合复盘 **Flesh and Blood** 对局，查看双方手牌、装备、场上卡牌、生命值、战斗链和同步日志。
 
-在面板标题栏或底部控制栏的语言菜单中选择「中文」或「English」。切换语言会保留播放进度，浏览器允许本地存储时会记住选择。卡图保持英文，对战日志保留录像原文。
+界面默认使用简体中文。可在面板标题栏或底部控制栏的下拉菜单中选择「中文」或「English」。切换语言会保留播放进度，浏览器允许本地存储时会记住选择。两种界面都使用英文卡图，对战日志保留录像原文。
 
 这是非官方的社区工具。无需登录、部署游戏后端或上传录像。
 
