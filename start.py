@@ -52,7 +52,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=='status': return self.status()
         card=re.fullmatch(r'english/[\w-]+\.webp',path)
         icon=path=='gold-chain.webp' or re.fullmatch(r'(?:symbol-(?:attack|defense|health|resource|hit|draconic|onChain)|turnWidget-ActionPoint(?:Blue|Red)New)\.png',path)
-        if not card and not icon and path not in ('Talishar Replay.html','upstream.css','replay.css','fflate.js','replay.js','Default.webp','drawing_cards.wav','sword-clash.wav'):
+        if not card and not icon and path not in ('Talishar Replay.html','upstream.css','replay.css','fflate.js','replay.js','favicon.svg','Default.webp','drawing_cards.wav','sword-clash.wav'):
             return self.send_error(404)
         file=root/path
         if not file.is_file() or file.is_symlink(): return self.send_error(404)

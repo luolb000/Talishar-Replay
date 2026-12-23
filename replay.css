@@ -30,11 +30,13 @@ body.wide{--side:0px;--dock:clamp(46px,6dvh,60px)}
 #welcome p{font-size:14px;color:#c9d0d4}
 #welcome button{margin:14px auto;padding:12px 42px;font-size:15px}
 small{display:block;color:#9aa7b2;font-size:12px}
-.mark{display:flex;justify-content:center}
-.mark b{width:43px;height:60px;background:linear-gradient(120deg,#34241b,#171719);border:2px solid #bf9768;border-radius:5px;box-shadow:0 2px 8px #000;transform:rotate(-22deg) translate(9px,7px)}
-.mark b:nth-child(2){transform:none;z-index:1;display:grid;place-items:center;color:#dfc199;font:italic 28px Georgia}
-.mark b:nth-child(2):after{content:"T"}
-.mark b:last-child{transform:rotate(22deg) translate(-9px,7px)}
+.mark{display:block;width:clamp(64px,12cqh,116px);height:auto;margin:auto;filter:drop-shadow(0 5px 9px #0009)}
+@container (max-height:400px){
+  #welcome{padding:8px 10px}
+  #welcome h1{margin-top:6px;font-size:30px}
+  #welcome p{margin:6px 0}
+  #welcome button{margin:6px auto;padding:8px 32px}
+}
 #error{top:auto;bottom:2%;width:max-content;max-width:95%;transform:translateX(-50%);background:#551f20;padding:12px;border-radius:6px;z-index:8}
 .card{--size:var(--card-size);position:relative;flex:none;width:var(--size);height:var(--size);border-radius:7%;background:#161312;box-shadow:0 2px 6px #0009;display:grid;place-items:center;cursor:zoom-in}
 .card img{width:100%;height:100%;position:absolute;inset:0;border-radius:5%}
@@ -363,7 +365,8 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
 }
 /* A single transport moves between the sidebar and the full-width dock. */
 .header{gap:5px;padding:11px 9px}
-.header h3{flex:1;font-size:clamp(11px,.88vw,13px);letter-spacing:.02em;line-height:1.12}
+.header h3{display:flex;align-items:center;gap:6px;flex:1;font-size:clamp(11px,.8vw,13px);letter-spacing:.01em;line-height:1.15}
+.header h3 img{flex:none}
 #language{height:1.85rem;font-size:12px;padding:0 4px;flex:none}
 .header #full span{display:none}
 .header #full{padding:5px;height:1.85rem}

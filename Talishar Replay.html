@@ -4,13 +4,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'">
 <title>Talishar Replay</title>
-<link rel="icon" href="Default.webp">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <link rel="stylesheet" href="upstream.css"><link rel="stylesheet" href="replay.css">
 <script defer src="fflate.js"></script><script defer src="replay.js"></script>
 </head>
 <body>
 <aside class="replayPanel" id="panel">
-<header class="header"><h3>Talishar <em>Replay</em></h3>
+<header class="header"><h3><img src="favicon.svg" width="30" height="30" alt=""><span>Talishar <em>Replay</em></span></h3>
 <select id="language" aria-label="界面语言" data-en-aria-label="Language" title="界面语言" data-en-title="Language"><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select>
 <button id="close" class="closeButton" title="收起面板" data-en-title="Collapse panel" aria-label="收起面板" data-en-aria-label="Collapse panel">‹</button></header>
 <div class="content">
@@ -58,7 +58,7 @@
 <div id="board" class="gameBoardGrid"></div>
 <div id="bottom" class="hand"></div>
 <section id="welcome">
-<div class="mark"><b></b><b></b><b></b></div>
+<img class="mark" src="favicon.svg" width="104" height="104" alt="">
 <h1>Talishar <em>Replay</em></h1>
 <p data-en="Drop a Talishar replay ZIP here or choose a file">拖入 Talishar 录像 ZIP，或从电脑中选择文件</p>
 <button class="primary" id="pick" data-en="Choose replay">选择录像</button>

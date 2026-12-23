@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Talishar Replay</title>
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff0ae"/>
+      <stop offset="1" stop-color="#ef9e32"/>
+    </linearGradient>
+    <linearGradient id="red" x2="0" y2="1">
+      <stop stop-color="#ff533a"/>
+      <stop offset="1" stop-color="#99122c"/>
+    </linearGradient>
+  </defs>
+  <path d="M3 10 32 1 61 10V30Q60 48 32 63Q4 48 3 30Z" fill="url(#gold)" stroke="#5b301c" stroke-width="1.5"/>
+  <path d="M9 15 32 8 55 15V30Q54 44 32 56Q10 44 9 30Z" fill="url(#red)"/>
+  <path d="M32 8 55 15V30Q54 44 32 56Z" fill="#651528"/>
+  <path d="M24 17 46 31 24 45Z" fill="#fff3c9"/>
+</svg>
