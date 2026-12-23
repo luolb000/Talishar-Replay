@@ -11,12 +11,68 @@ const speeds=[0.5,0.75,1,1.25,1.5,1.75,2,3];
 for(const n of speeds) $('speed').add(new Option(n+'×',n,false,n===1));
 let game, pos=0, camera=2, timer=null, revision=0, loading=0;
 const local=location.protocol==='http:' && location.hostname==='127.0.0.1';
+let english=false;
+const tr=(zh,en)=>english?en:zh;
+const cardCount=n=>tr(n+' 张',n+(n===1?' card':' cards'));
+const turnLabel=(turn,p)=>tr('第 '+turn+' 回合','Turn '+turn)+' · '+game.names[p];
+
+// Capture static copy once. Both languages use the same controls and event handlers.
+const labels=[];
+for(const attr of ['','aria-label','title','alt']){
+  const key=attr?'data-en-'+attr:'data-en';
+  for(const el of document.querySelectorAll('['+key+']')){
+    const zh=attr?el.getAttribute(attr):el.textContent,en=el.getAttribute(key);
+    labels.push(()=>attr?el.setAttribute(attr,tr(zh,en)):el.textContent=tr(zh,en));
+  }
+}
+const languageKey='talisharReplayLanguage';
+function savedLanguage(){
+  try{
+    // The loopback launcher uses a different port on each start.
+    if(local)return document.cookie.split('; ').find(v=>v.startsWith(languageKey+'='))?.split('=')[1];
+    return localStorage.getItem(languageKey);
+  }catch{return null}
+}
+function setLanguage(code){
+  english=code==='en';
+  $('language').value=document.documentElement.lang=english?'en':'zh-CN';
+  labels.forEach(update=>update());
+  fullLabel();
+  playLabel();
+  if(noticeText)notice(noticeText);
+  if(updateText)$('status').textContent=updateText();
+  if(game){
+    game.turns.forEach(({turn,player},i)=>$('jump').options[i].text=turnLabel(turn,player));
+    const selected=document.querySelector('.chainLink[aria-pressed="true"]');
+    const scroll=$('log').scrollTop;
+    render(selected?Array.from(selected.parentElement.children).indexOf(selected):undefined);
+    $('log').scrollTop=scroll;
+  }
+}
+$('language').onchange=()=>{
+  const code=$('language').value;
+  setLanguage(code);
+  try{
+    if(local)document.cookie=languageKey+'='+code+'; Max-Age=31536000; Path=/; SameSite=Strict';
+    else localStorage.setItem(languageKey,code);
+  }catch{} // Private browsing may disable storage.
+  $('language').blur();
+};
+function playLabel(){
+  $('play').textContent=timer?tr('Ⅱ 暂停','Ⅱ Pause'):tr('▶ 播放','▶ Play');
+}
+class ReplayError extends Error{
+  constructor(zh,en){
+    super(tr(zh,en));
+    this.describe=()=>tr(zh,en);
+  }
+}
 const width={1:1,2:1,3:16,5:7,6:14,7:15,8:3,9:2,10:3,13:1,16:15,17:4};
 function parts(line,n) {
   // Empty tokens are real fields, e.g. the fifth field of an attack.
   if(!line.trim()) return [];
   const a=line.trim().split(' '),result=[];
-  if(a.length%n) throw Error('录像中的区域字段不兼容，请检查录像版本');
+  if(a.length%n) throw new ReplayError('录像中的区域字段不兼容，请检查录像版本','Incompatible zone data. Check the replay version.');
   for(let i=0;i<a.length;i+=n) result.push(a.slice(i,i+n));
   return result;
 }
@@ -67,7 +123,7 @@ function parseState(data){
   const lines=decoder.decode(data).split(/\r?\n/);
   const hp=lines[0].split(' ');
   if(lines.length<60 || !/^[12]$/.test(lines[54]) || !/^\d+$/.test(lines[41]) ||
-     hp.length!==2 || hp.some(v=>!/^[-]?\d+$/.test(v))) throw Error('快照数据不完整');
+     hp.length!==2 || hp.some(v=>!/^[-]?\d+$/.test(v))) throw new ReplayError('快照数据不完整','Incomplete snapshot');
   return {lines, hp, turn:+lines[41], player:+lines[54], phase:lines[42].split(' ')[0],
           links:resolvedLinks(lines),layers:parseLayers(lines[52]),chain:parts(lines[44],12),stats:lines[45].split(' ')};
 }
@@ -77,11 +133,11 @@ function zones(state,p){
   result.energy=state.lines[offset+4].split(' ')[0];
   return result;
 }
-async function check(data,expected,name) {
-  if(!data || !expected) throw Error('缺少 '+name+' 或校验值');
+async function check(data,expected,zh,en) {
+  if(!data || !expected) throw new ReplayError('缺少 '+zh+' 或校验值','Missing '+en+' or checksum');
   const hash=await crypto.subtle.digest('SHA-256',data);
   if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')!==expected)
-    throw Error(name+' 校验失败，请重新下载录像');
+    throw new ReplayError(zh+' 校验失败，请重新下载录像','Checksum failed for '+en+'. Download the replay again.');
 }
 function clean(text,names){
   return text.replace(/<PLAYER[12]COLOR>/g,'').replace(/<[^>]*>/g,'')
@@ -90,7 +146,7 @@ function clean(text,names){
     .replace(/\bPlayer[ \t]*([12])\b/gi,(_,id)=>names[id]).trim();
 }
 async function readReplay(file,job){
-  if(!file || file.size>64*1024*1024) throw Error('请选择 64 MB 以内的 Talishar 录像 ZIP');
+  if(!file || file.size>64*1024*1024) throw new ReplayError('请选择 64 MB 以内的 Talishar 录像 ZIP','Choose a Talishar replay ZIP up to 64 MB');
   let bytes=0,zip;
   try {
     zip=fflate.unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:e=>{
@@ -99,16 +155,16 @@ async function readReplay(file,job){
       if(bytes>96*1024*1024) throw Error();
       return true;
     }});
-  } catch {throw Error('无法解压，请选择完整的 Talishar 录像 ZIP')}
-  if(!zip['replayFormat.json']) throw Error('未找到 V2 快照索引，请选择网站下载的原始 ZIP');
+  } catch {throw new ReplayError('无法解压，请选择完整的 Talishar 录像 ZIP','Cannot unzip this file. Choose a complete Talishar replay ZIP.')}
+  if(!zip['replayFormat.json']) throw new ReplayError('未找到 V2 快照索引，请选择网站下载的原始 ZIP','Missing V2 snapshot index. Choose the original ZIP from Talishar.');
   const f=JSON.parse(decoder.decode(zip['replayFormat.json']));
   const meta=JSON.parse(decoder.decode(zip['replayMetadata.json']));
   const names=['',String(meta.p1DisplayName??'').trim()||'P1',String(meta.p2DisplayName??'').trim()||'P2'];
   if(f.version!==2 || f.storage!=='state-snapshots' || !Array.isArray(f.steps) ||
-    !f.steps.length || f.steps.length>10000) throw Error('仅支持 Talishar V2 快照录像');
+    !f.steps.length || f.steps.length>10000) throw new ReplayError('仅支持 Talishar V2 快照录像','Only Talishar V2 snapshot replays are supported');
   const log=zip['replayLog.txt'], first=zip['origGamestate.txt'];
-  await check(first,f.initialStateHash,'初始状态');
-  if(f.logHash) await check(log,f.logHash,'对战记录');
+  await check(first,f.initialStateHash,'初始状态','initial state');
+  if(f.logHash) await check(log,f.logHash,'对战记录','game log');
   const frames=[],turns=[],events=[];
   let end=0,total=0;
   for(let i=-1;i<f.steps.length;i++){
@@ -116,14 +172,14 @@ async function readReplay(file,job){
     const step=i<0?0:f.steps[i];
     let data=first;
     if(i>=0){
-      if(!Number.isSafeInteger(step)||step<1||(i>0 && step<=f.steps[i-1])) throw Error('录像步骤顺序异常');
+      if(!Number.isSafeInteger(step)||step<1||(i>0 && step<=f.steps[i-1])) throw new ReplayError('录像步骤顺序异常','Replay steps are out of order');
       const gz=zip['replayState_'+step+'.txt.gz'];
-      if(!gz) throw Error('缺少快照 #'+step);
+      if(!gz) throw new ReplayError('缺少快照 #'+step,'Missing snapshot #'+step);
       const len=new DataView(gz.buffer,gz.byteOffset).getUint32(gz.length-4,true);
       total+=len;
-      if(len>2e6 || total>128e6) throw Error('录像快照过大');
+      if(len>2e6 || total>128e6) throw new ReplayError('录像快照过大','Replay snapshots are too large');
       data=fflate.gunzipSync(gz,{out:new Uint8Array(len)});
-      await check(data,f.stateHashes?.[step],'快照 #'+step);
+      await check(data,f.stateHashes?.[step],'快照 #'+step,'snapshot #'+step);
     }
     const frame=parseState(data);
     // Validate all zones before replacing a working game.
@@ -156,7 +212,7 @@ function card(id,badge=''){
   if(/^[A-Za-z0-9_-]+$/.test(id)){
     const img=node('img');
     img.alt=name;
-    img.onerror=()=>{img.remove();el.querySelector('.foot')?.remove();el.title=name+' · 本地卡图缺失，请更新卡图'};
+    img.onerror=()=>{img.remove();el.querySelector('.foot')?.remove();el.title=name+tr(' · 本地卡图缺失，请更新卡图',' · Missing image. Update cards to download it.')};
     img.src='english/'+id+'.webp'+(revision?'?v='+revision:'');
     el.append(img);
     // Reproduce Talishar's square board crop using the original local face.
@@ -199,7 +255,7 @@ function symbol(name,label){
 function renderHand(hand,cards,hidden){
   // Keep the current cards (and hover target) across unrelated replay steps.
   const faces=cards.map(([id])=>hidden?null:id);
-  const key=JSON.stringify([loading,revision,faces]);
+  const key=JSON.stringify([loading,revision,english,faces]);
   if(hand.dataset.key===key)return;
   hand.replaceChildren(...faces.map(id=>card(id)));
   hand.dataset.key=key;
@@ -212,16 +268,16 @@ function openPile(title,faces){
   $('preview').hidden=true;
   pileViewer.append($('preview'));
   $('pileTitle').textContent=title;
-  $('pileTotal').textContent=faces.length+' 张';
+  $('pileTotal').textContent=cardCount(faces.length);
   const cards=$('pileCards');
   cards.replaceChildren();
   for(let i=faces.length-1;i>=0;i--){
     const {id,down}=faces[i];
-    const el=card(id,down && id?'暗置':'');
-    if(!id)el.append(node('span','','暗置'));
+    const el=card(id,down && id?tr('暗置','Face down'):'');
+    if(!id)el.append(node('span','',tr('暗置','Face down')));
     cards.append(el);
   }
-  if(!faces.length)cards.append(node('p','','这里还没有牌'));
+  if(!faces.length)cards.append(node('p','',tr('这里还没有牌','No cards here yet')));
   pileViewer.showModal();
   cards.scrollTop=0;
 }
@@ -239,8 +295,28 @@ const tekloHeroes=new Set(['teklovossen','teklovossen_esteemed_magnate','profess
 // Also show an empty soul on these heroes before their first charge.
 const soulHeroes=new Set(['boltyn','ser_boltyn_breaker_of_dawn','prism','prism_sculptor_of_arc_light',
   'prism_advent_of_thrones','prism_awakener_of_sol','teklovossen_the_mechropotent']);
-function subcardCount(item){
-  return item[10].split(',').filter(id=>id && id!=='-').length;
+function subcards(item){
+  return item[10].split(',').filter(id=>id && id!=='-');
+}
+function inspectPile(el,label,faces){
+  el.title=tr('查看 '+label+'（'+faces.length+' 张）','View '+label+' ('+cardCount(faces.length)+')');
+  el.setAttribute('aria-label',el.title);
+  el.setAttribute('aria-haspopup','dialog');
+  el.onclick=()=>openPile(label,faces);
+}
+// Keep the top card in its slot. Only the title strips fan out on hover.
+function showStack(el,top,under,pitch=false){
+  el.append(top);
+  if(!under.length)return;
+  el.classList.add(pitch?'pitchStack':'gearStack');
+  el.style.setProperty('--rows',pitch?under.length:1);
+  for(const [index,id] of under.entries()){
+    const strip=card(id);
+    strip.classList.add('underCard');
+    strip.style.setProperty('--index',index);
+    strip.querySelector('.foot')?.remove();
+    el.append(strip);
+  }
 }
 function side(state,p,lower){
   const z=zones(state,p), prefix=lower?'pOne':'pTwo';
@@ -248,71 +324,85 @@ function side(state,p,lower){
   renderHand($(lower?'bottom':'top'),z[1],hidden);
   const eq=z[3].filter(a=>a[0]!=='NONE00');
   const teklo=eq.some(a=>a[15]==='Hero' && tekloHeroes.has(a[0]));
-  const slots={Head:'头',Chest:'胸',Arms:'臂',Legs:'腿',Hero:'英雄',LWep:'武器',RWep:'副手'};
+  const slots=english?{Head:'Head',Chest:'Chest',Arms:'Arms',Legs:'Legs',Hero:'Hero',LWep:'Weapon',RWep:'Off-hand'}:
+    {Head:'头',Chest:'胸',Arms:'臂',Legs:'腿',Hero:'英雄',LWep:'武器',RWep:'副手'};
   const grid={Arms:'Hands',LWep:'WeaponLZone',RWep:'WeaponRZone'};
   for(const [slot,title] of Object.entries(slots)){
     const item=eq.find(a=>a[15]===slot || (slot==='RWep'&&a[15]==='Off-Hand'));
-    const el=group(prefix+(grid[slot]||slot),title);
+    const armor=['Head','Chest','Arms','Legs'].includes(slot);
+    const under=item && armor?subcards(item):[];
+    const el=group(prefix+(grid[slot]||slot),title,under.length?'inspectPile':'',under.length?'button':'div');
     if(item){
-      const equipment=card(item[0],+item[4]?item[4]:'');
+      const equipment=card(item[0]);
+      if(+item[4]){
+        const counter=node('b','defCounter',item[4]);
+        counter.setAttribute('aria-label',tr('防御修正 ','Defense modifier ')+item[4]);
+        equipment.append(counter);
+      }
       if(slot==='Hero' && (z[13].length || soulHeroes.has(item[0]))){
         // Mechropotent also records Soul under the hero. Its printed counter stays
         // at the transformation total even as cards leave, so never use item[2].
-        const count=z[13].length || (item[0]==='teklovossen_the_mechropotent'?subcardCount(item):0);
+        const count=z[13].length || (item[0]==='teklovossen_the_mechropotent'?subcards(item).length:0);
         const badge=node('b','badge soulCount',String(count));
-        badge.setAttribute('aria-label','Soul · '+count+' 张');
+        badge.setAttribute('aria-label','Soul · '+cardCount(count));
         equipment.title=badge.getAttribute('aria-label');
         equipment.append(badge);
       }
-      if(teklo && ['Head','Chest','Arms','Legs'].includes(slot)){
+      if(armor && (teklo || under.length)){
         // CharacterPieces[10] lists cards underneath, including duplicate names.
-        const count=1+subcardCount(item);
+        const count=1+under.length;
         const badge=node('b','badge equipmentCount',String(count));
-        badge.setAttribute('aria-label','装备共 '+count+' 张，含当前装备');
+        badge.setAttribute('aria-label',tr('装备共 '+count+' 张，含当前装备',cardCount(count)+' including the top equipment'));
         equipment.append(badge);
       }
       // CharacterPieces[6] remains set after defending until the equipment leaves the chain.
       if(item[6]==='1'){
-        const mark=symbol('onChain','仍在战斗链上');
+        const mark=symbol('onChain',tr('仍在战斗链上','On the combat chain'));
         mark.classList.add('onChain');
         equipment.append(mark);
-        equipment.title='仍在战斗链上';
+        equipment.title=tr('仍在战斗链上','On the combat chain');
       }
-      el.append(equipment);
+      showStack(el,equipment,under);
+      if(under.length){
+        const faces=[...under].reverse().map(id=>({id}));
+        faces.push({id:item[0]});
+        inspectPile(el,game.names[p]+' · '+title,faces);
+      }
     }
   }
   const info=group(prefix+'Count','','info');
   const resources=node('span','resources');
-  resources.append(symbol('resource','资源'),z.energy);
-  info.append('手牌 '+z[1].length,resources);
-  const arsenal=group(prefix+'Arsenal','备牌区','stack');
-  arsenal.title='Arsenal · 备牌区';
+  resources.append(symbol('resource',tr('资源','Resources')),z.energy);
+  info.append(tr('手牌 ','Hand ')+z[1].length,resources);
+  const arsenal=group(prefix+'Arsenal',tr('备牌区','Arsenal'),'stack');
+  arsenal.title=tr('Arsenal · 备牌区','Arsenal');
   for(const a of z[5]) arsenal.append(card(hidden && a[1]==='DOWN'?null:a[0]));
-  for(const [i,key,title] of [[8,'Graveyard','墓地'],[9,'Pitch','Pitch'],[10,'Banish','放逐'],[2,'Deck','牌库']]){
+  for(const [i,key,title] of [[8,'Graveyard',tr('墓地','Graveyard')],[9,'Pitch','Pitch'],[10,'Banish',tr('放逐','Banished')],[2,'Deck',tr('牌库','Deck')]]){
     const list=z[i];
-    if(i===8 || i===10){
+    if(i!==2){
       const el=group(prefix+key,title,'inspectPile','button');
       const faces=list.map(([name,mod])=>{
         const down=i===10 && faceDownMods.has(mod.split('-')[0]);
-        return {id:down && hidden?null:name,down};
+        const concealed=hidden && (down || (i===9 && state.phase==='PDECK'));
+        return {id:concealed?null:name,down};
       });
       const label=game.names[p]+' · '+title;
-      el.title='查看 '+label+'（'+list.length+' 张）';
-      el.setAttribute('aria-label',el.title);
-      el.setAttribute('aria-haspopup','dialog');
-      el.onclick=()=>openPile(label,faces);
-      if(faces.length)el.append(card(faces.at(-1).id),node('b','pile',faces.length));
+      inspectPile(el,label,faces);
+      if(faces.length){
+        const under=i===9?faces.slice(-4,-1).reverse().map(face=>face.id):[];
+        showStack(el,card(faces.at(-1).id),under,i===9);
+        el.append(node('b','pile',faces.length));
+      }
       continue;
     }
     const el=group(prefix+key,title);
-    const faceDown=i===2 || (i===9 && hidden && state.phase==='PDECK');
-    if(list.length) el.append(card(faceDown?null:list.at(-1)[0]),node('b','pile',list.length));
+    if(list.length)el.append(card(null),node('b','pile',list.length));
   }
   const field=group(prefix+'Permanents','','stack');
   field.style.setProperty('--items',Math.max(1,z[16].length+z[6].length+z[7].length+z[17].length));
   for(const i of [16,6,7,17]) for(const a of z[i]){
     const el=card(a[0],i===16?a[2]:'');
-    if(i===16)el.querySelector('.badge')?.prepend(symbol('health','生命'));
+    if(i===16)el.querySelector('.badge')?.prepend(symbol('health',tr('生命','Life')));
     field.append(el);
   }
 }
@@ -341,8 +431,8 @@ function renderLayers(groups){
   layersList.replaceChildren();
   if(!groups.length)return;
   layersBox.style.setProperty('--num',groups.length);
-  layerTitle.textContent='堆叠 · '+groups.reduce((n,g)=>n+g.count,0);
-  layerTitle.title='拖动标题移动堆叠 · 最右侧先结算';
+  layerTitle.textContent=tr('堆叠','Stack')+' · '+groups.reduce((n,g)=>n+g.count,0);
+  layerTitle.title=tr('拖动标题移动堆叠 · 最右侧先结算','Drag to move the stack · Rightmost resolves first');
   for(const {id,owner,count,usurped} of groups){
     const el=card(id,'P'+owner);
     el.title=(game.names[owner]||'P'+owner)+' · '+id.replaceAll('_',' ')+(usurped?' · Usurped':'');
@@ -359,7 +449,7 @@ function renderLayers(groups){
 function showLink(body,link){
   const attack=node('div','chainSide attackSide'),defense=node('div','chainSide defenseSide');
   const totals=node('div','attDefRow');
-  for(const [icon,label,value,cls] of [['attack','攻击',link.power,'attDiv'],['defense','防御',link.block,'defDiv']]){
+  for(const [icon,label,value,cls] of [['attack',tr('攻击','Attack'),link.power,'attDiv'],['defense',tr('防御','Defense'),link.block,'defDiv']]){
     const stat=node('div',cls);
     stat.append(symbol(icon,label),String(value));
     totals.append(stat);
@@ -369,7 +459,7 @@ function showLink(body,link){
     const side=owner===attacker?attack:defense;
     const el=card(id,'P'+owner);
     const value=link.values?.[i];
-    el.title=[game.names[owner],id.replaceAll('_',' '),value==null?'':(side===attack?'攻击 ':'防御 ')+value].filter(Boolean).join(' · ');
+    el.title=[game.names[owner],id.replaceAll('_',' '),value==null?'':(side===attack?tr('攻击','Attack'):tr('防御','Defense'))+' '+value].filter(Boolean).join(' · ');
     side.append(el);
   }
   body.replaceChildren(attack,totals,defense);
@@ -394,27 +484,32 @@ function showLink(body,link){
     }
   }
 }
-function renderCombat(chain,s){
+function linkLabel(link){
+  if(link.active)return tr('当前','Current');
+  if(link.hit==null)return tr('已结算','Resolved');
+  return link.hit?tr('命中','Hit'):tr('未命中','No hit');
+}
+function renderCombat(chain,s,selectedIndex){
   if(!s.links.length&&!s.chain.length)return;
   const links=s.links.slice();
   if(s.chain.length)links.push({cards:s.chain,power:s.stats[22],block:s.stats[23],active:true});
   const bar=node('div','chainBar'),rail=node('div','chainRail'),status=node('span','chainStatus');
   const body=node('div','chainBody');
-  rail.setAttribute('aria-label','战斗链');
+  rail.setAttribute('aria-label',tr('战斗链','Combat chain'));
   rail.setAttribute('role','group');
   rail.addEventListener('wheel',event=>{
     if(!event.deltaY||event.ctrlKey||rail.scrollWidth<=rail.clientWidth)return;
     event.preventDefault();
     rail.scrollLeft+=event.deltaY;
   },{passive:false});
-  bar.append(node('span','chainLabel','战斗链'),rail,status);
+  bar.append(node('span','chainLabel',tr('战斗链','Combat chain')),rail,status);
   chain.append(bar,body);
-  let selected=links.length-1,shown=-1;
+  let selected=selectedIndex??links.length-1,shown=-1;
   function display(index){
     if(index===shown)return;
     shown=index;
     const link=links[index];
-    status.textContent=link.active?'当前':link.hit==null?'已结算':link.hit?'命中 · '+link.damage+' 伤害':'未命中';
+    status.textContent=link.hit?tr('命中 · '+link.damage+' 伤害','Hit · '+link.damage+' damage'):linkLabel(link);
     status.classList.toggle('hit',!!link.hit);
     for(const [i,button] of Array.from(rail.children).entries()){
       button.classList.toggle('shown',i===index);
@@ -424,11 +519,12 @@ function renderCombat(chain,s){
   }
   for(const [i,link] of links.entries()){
     const button=node('button','chainLink',String(i+1));
-    const label=link.active?'当前':link.hit==null?'已结算':link.hit?'命中':'未命中';
+    const label=linkLabel(link);
     if(!link.active&&link.hit!=null)button.append(symbol(link.hit?'hit':'defense',label));
-    if(link.draconic)button.append(symbol('draconic','龙族'));
-    button.setAttribute('aria-label','第 '+(i+1)+' 链节 · '+label+' · 攻击 '+link.power+' · 防御 '+link.block);
-    button.onpointerenter=e=>{if(e.pointerType==='mouse')display(i)};
+    if(link.draconic)button.append(symbol('draconic',tr('龙族','Draconic')));
+    button.setAttribute('aria-label',tr('第 '+(i+1)+' 链节','Link '+(i+1))+' · '+label+' · '+tr('攻击 ','Attack ')+link.power+' · '+tr('防御 ','Defense ')+link.block);
+    // Rebuilding the translated bar under a stationary cursor also fires pointerenter.
+    button.onpointermove=e=>{if(e.pointerType==='mouse')display(i)};
     button.onpointerleave=()=>display(selected);
     button.onclick=()=>{
       pause();
@@ -440,7 +536,8 @@ function renderCombat(chain,s){
     rail.append(button);
   }
   display(selected);
-  rail.scrollLeft=rail.scrollWidth;
+  rail.scrollLeft=selected===links.length-1?rail.scrollWidth:0;
+  if(selectedIndex!=null)rail.children[selected].scrollIntoView({block:'nearest',inline:'nearest'});
 }
 // Pitch entries include instance IDs, while the deck stores only card names.
 // Only number cards when the next deck bottom confirms the entire transfer.
@@ -470,8 +567,8 @@ function renderPitchReturn(state,next){
   const hidden=player!==camera && $('hide').checked;
   const order=hidden?[]:pitchOrder(cards,next,offset);
   const box=node('section','pitchReturn'),header=node('header'),row=node('div','pitchCards');
-  const label=order.length>1?'数字为本步放回顺序':order.length?'金框为本步放回的牌':'共 '+cards.length+' 张';
-  header.append(node('strong','',game.names[player]+' 将 Pitch 牌放回牌库底'),node('span','',label));
+  const label=order.length>1?tr('数字为本步放回顺序','Numbers show return order'):order.length?tr('金框为本步放回的牌','Gold border marks the returned card'):tr('共 ','')+cardCount(cards.length);
+  header.append(node('strong','',game.names[player]+tr(' 将 Pitch 牌放回牌库底',' returns pitched cards to the bottom of the deck')),node('span','',label));
   for(const [id,uid] of cards){
     const n=order.indexOf(uid)+1;
     const el=card(hidden?null:id,n && order.length>1?String(n):'');
@@ -481,7 +578,7 @@ function renderPitchReturn(state,next){
   box.append(header,row);
   $('board').append(box);
 }
-function render(){
+function render(selectedIndex){
   const s=game.frames[pos],t=s.t;
   $('board').replaceChildren();
   side(s,3-camera,false);side(s,camera,true);
@@ -492,22 +589,25 @@ function render(){
     box.append(node('span','name',game.names[p]));
     box.append(node('b','',s.hp[p-1]));return box;
   }
-  const phase={M:'主阶段',A:'攻击反应',B:'防御',D:'防御反应',INSTANT:'瞬间',OVER:'结束',P:'支付',ARS:'备牌',PDECK:'放回牌底'}[s.phase]||'选择';
+  const phases=english?
+    {M:'Main',A:'Atk. reaction',B:'Defend',D:'Def. reaction',INSTANT:'Instant',OVER:'Game over',P:'Pitch',ARS:'Arsenal',PDECK:'Pitch order'}:
+    {M:'主阶段',A:'攻击反应',B:'防御',D:'防御反应',INSTANT:'瞬间',OVER:'结束',P:'支付',ARS:'备牌',PDECK:'放回牌底'};
+  const phase=phases[s.phase]||tr('选择','Choose');
   const turn=node('div','turnPhase');
   turn.append(node('strong','','T'+s.turn),node('span','',phase));
   const ap=node('small','actionPointCounter'+(s.player!==camera?' actionPointRed':''),s.lines[43]+' AP');
-  ap.title='行动点';
+  ap.title=tr('行动点','Action points');
   turn.append(ap);
   vitals.append(life(3-camera),turn,life(camera));
   $('board').append(vitals);
   const chain=group('combatChain','','combat');
   renderLayers(s.layers);
-  renderCombat(chain,s);
+  renderCombat(chain,s,selectedIndex);
   if(s.phase==='PDECK')renderPitchReturn(s,game.frames[pos+1]);
-  if(s.phase==='OVER') chain.append(node('strong','result',game.names[s.lines[38]]?game.names[s.lines[38]]+' 获胜':'对局结束'));
+  if(s.phase==='OVER') chain.append(node('strong','result',game.names[s.lines[38]]?game.names[s.lines[38]]+tr(' 获胜',' wins'):tr('对局结束','Game over')));
   $('count').textContent=pos+' / '+(game.frames.length-1);
   $('seek').value=pos;
-  $('camera').textContent='视角 · '+game.names[camera];
+  $('camera').textContent=tr('视角 · ','View · ')+game.names[camera];
   $('turn').textContent='T'+s.turn+' · '+game.names[s.player];
   $('jump').value=t;
   const marker=$('timeline').children[t];
@@ -538,13 +638,13 @@ function advance(){
 $('mute').onchange=()=>{draw.pause();clash.pause()};
 function pause(){
   clearInterval(timer);timer=null;
-  $('play').textContent='▶ 播放';
+  playLabel();
 }
 function toggle(){
   if(timer) return pause();
   if(pos===game.frames.length-1) seek(0);
-  $('play').textContent='Ⅱ 暂停';
   timer=setInterval(advance,1000/Number($('speed').value));
+  playLabel();
 }
 function seek(n){
   pause();pos=Math.max(0,Math.min(game.frames.length-1,n));render();
@@ -565,22 +665,25 @@ function panel(open){
     else homes[i].after($(id));
   });
   $('mini').hidden=!compact;
-  if(open)$('panel').querySelector('.header').insertBefore($('full'),$('close'));
-  else $('dock').append($('full'));
+  if(open)$('close').before($('language'),$('full'));
+  else $('dock').append($('language'),$('full'));
   $('dock').hidden=open;
   layersBox.style.removeProperty('top');
   layersBox.style.removeProperty('left');
   if(game)render();
 }
 let restorePanel=true;
-function fullscreenChanged(){
+function fullLabel(){
   const active=!!document.fullscreenElement;
-  const label=active?'退出全屏':'全屏';
+  const label=active?tr('退出全屏','Exit fullscreen'):tr('全屏','Fullscreen');
   $('full').querySelector('span').textContent=label;
   $('full').title=label+' (F)';
   $('full').setAttribute('aria-label',label);
   $('full').setAttribute('aria-pressed',String(active));
-  panel(active?false:restorePanel);
+}
+function fullscreenChanged(){
+  fullLabel();
+  panel(document.fullscreenElement?false:restorePanel);
 }
 async function fullscreen(){
   try{
@@ -590,20 +693,22 @@ async function fullscreen(){
       await document.documentElement.requestFullscreen();
     }
   }catch{
-    notice('浏览器未允许全屏，可使用 F11 并收起面板');
+    notice(()=>tr('浏览器未允许全屏，可使用 F11 并收起面板','Fullscreen unavailable. Press F11 and collapse the panel.'));
     setTimeout(()=>notice(''),3500);
   }
 }
 $('full').onclick=fullscreen;
 document.addEventListener('fullscreenchange',fullscreenChanged);
 mobile.addEventListener('change',()=>{if(!document.fullscreenElement)panel(!mobile.matches)});
-function notice(msg){
-  $('error').hidden=!msg;$('error').textContent=msg;
+let noticeText,updateText;
+function notice(message){
+  noticeText=message;
+  $('error').hidden=!message;$('error').textContent=message?message():'';
 }
 async function importFile(file){
   if(pileViewer.open)pileViewer.close();
   pause(); const job=++loading;
-  notice('正在校验录像…');
+  notice(()=>tr('正在校验录像…','Verifying replay…'));
   try{
     const data=await readReplay(file,job);
     if(job!==loading)return;
@@ -616,13 +721,13 @@ async function importFile(file){
       const button=node('button','turnMarker');
       button.append(node('b','turnNumber','T'+turn),node('span','turnPlayer',game.names[player]));
       button.onclick=()=>goTurn(i);$('timeline').append(button);
-      $('jump').add(new Option('第 '+turn+' 回合 · '+game.names[player],i));
+      $('jump').add(new Option(turnLabel(turn,player),i));
     });
     document.body.classList.add('loaded');
     panel(!mobile.matches && !document.fullscreenElement);
     notice('');
   }catch(e){
-    if(job===loading)notice('导入失败 · '+e.message);
+    if(job===loading)notice(()=>tr('导入失败 · ','Import failed · ')+(e.describe?.()??tr('录像文件无效，请重新下载','Invalid replay. Download the file again.')));
   }
 }
 $('pick').onclick=$('open').onclick=()=>$('file').click();
@@ -636,14 +741,14 @@ $('next').onclick=()=>{pause();advance()};
 $('speed').onchange=()=>{if(timer){pause();toggle()}};
 $('reset').onclick=()=>seek(0);
 $('seek').oninput=e=>seek(+e.target.value);
-$('hide').onchange=render;
+$('hide').onchange=()=>render();
 $('flip').onclick=()=>{camera=3-camera;render()};
 $('jump').onchange=e=>goTurn(+e.target.value);
 $('before').onclick=()=>goTurn(game.frames[pos].t-1);
 $('after').onclick=()=>goTurn(game.frames[pos].t+1);
 window.onresize=()=>{if(game)render()};
 document.onkeydown=e=>{
-  if(pileViewer.open)return;
+  if(pileViewer.open || e.target===$('language'))return;
   if(e.code==='KeyF' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat){
     e.preventDefault();fullscreen();return;
   }
@@ -676,13 +781,18 @@ $('pileCards').onclick=e=>showPreview(e);
 $('preview').onclick=()=>$('preview').hidden=true;
 $('pileCards').onscroll=()=>$('preview').hidden=true;
 document.onmouseout=e=>{if(!e.relatedTarget)$('preview').hidden=true};
+function updateStatus(message){
+  updateText=message;
+  $('status').textContent=message();
+}
 function showProgress(s){
   $('update').disabled=s.running;
-  if(s.error) $('status').textContent=s.error;
+  if(s.error)updateStatus(()=>tr('无法更新，请检查网络和 Python requests 依赖后重试','Update failed. Check your connection and the Python requests package.'));
   else if(s.total){
-    $('status').textContent=(s.running?'检查中 ':'已检查 ')+s.done+' / '+s.total+' · 更新 '+s.new+' 张'+(s.failed?' · 失败 '+s.failed+' 张，请重试':'');
+    updateStatus(()=>(s.running?tr('检查中 ','Checking '):tr('已检查 ','Checked '))+s.done+' / '+s.total+
+      tr(' · 更新 '+s.new+' 张',' · '+s.new+' updated')+(s.failed?tr(' · 失败 '+s.failed+' 张，请重试',' · '+s.failed+' failed. Try again.') : ''));
     if(!s.running && s.new && !revision){revision=Date.now();if(game)render()}
-  }else if(s.running)$('status').textContent='正在获取英文卡图清单…';
+  }else if(s.running)updateStatus(()=>tr('正在获取英文卡图清单…','Fetching the English card list…'));
 }
 let syncing=false;
 async function poll(start=false){
@@ -696,7 +806,7 @@ async function poll(start=false){
     if(s.running) delay=1000;
     showProgress(s);
   }catch{
-    $('status').textContent='卡图服务未连接，请重新打开 Talishar Replay.cmd';
+    updateStatus(()=>tr('卡图服务未连接，请重新打开 Talishar Replay.cmd','Card service offline. Reopen Talishar Replay.cmd.'));
     $('update').disabled=false;
   }finally{
     syncing=false;clearTimeout(poll.id);poll.id=setTimeout(poll,delay);
@@ -704,7 +814,8 @@ async function poll(start=false){
 }
 $('update').onclick=()=>{
   if(local){revision=0;poll(true)}
-  else $('status').textContent='请双击同目录的 Talishar Replay.cmd，在打开的页面中点击更新卡图。';
+  else updateStatus(()=>tr('请双击同目录的 Talishar Replay.cmd，在打开的页面中点击更新卡图。','Open Talishar Replay.cmd in this folder, then click Update cards on the new page.'));
 };
+setLanguage(savedLanguage());
 if(local)poll();
 panel(!mobile.matches);

@@ -263,6 +263,38 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
 .card img.onChain{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;filter:drop-shadow(0 0 1px #ffe2a8);z-index:1}
 .card:has(.onChain) .badge{z-index:2}
 .card :is(.equipmentCount,.soulCount){left:1px;right:auto;color:#ffe1a3;border-color:#d6a85f;background:#100e0bfa}
+/* Talishar's CountersOverlay uses the same shield as combat defense. */
+.card .defCounter{
+  position:absolute;inset:0;margin:auto;z-index:3;pointer-events:none;
+  display:grid;place-items:center;width:1.75em;height:1.75em;
+  font:700 max(9px,calc(.16 * var(--size)))/1 'Segoe UI',sans-serif;
+  background:url('symbol-defense.png') center/contain no-repeat;color:white;
+  text-shadow:-1px 1px 2px #000,1px 1px 2px #000,1px -1px #000,-1px -1px #000;
+}
+.gearStack,.pitchStack{
+  --strip:calc(.18 * var(--card-size));
+  --inset:calc(var(--rows) * var(--strip));
+  isolation:isolate;
+}
+.pitchStack{--strip:calc(.15 * var(--card-size))}
+:is(.gearStack,.pitchStack)>.card:first-child{
+  position:absolute;bottom:0;height:calc(var(--card-size) - var(--inset));z-index:1;
+}
+:is(.gearStack,.pitchStack) .underCard{
+  position:absolute;height:var(--strip);width:var(--card-size);
+  bottom:calc(var(--card-size) - var(--inset) + var(--index) * var(--strip));
+  border-radius:6% 6% 0 0 / 32% 32% 0 0;overflow:hidden;box-shadow:0 -1px 2px #0009;
+}
+.underCard>img:not(.symbol){height:calc(1.22 * var(--card-size));object-fit:fill}
+.pitchStack .underCard>img:not(.symbol){height:calc(1.08 * var(--card-size))}
+.underCard>span{white-space:nowrap;text-overflow:ellipsis;max-width:100%;font-size:calc(.09 * var(--size))}
+.gearStack:not(:hover,:focus-visible)>.underCard~.underCard{display:none}
+.gearStack:is(:hover,:focus-visible){z-index:8}
+/* Expand the extra strips down at the top edge, keeping the equipment in place. */
+.pTwoLegs.gearStack>.underCard~.underCard{bottom:calc(-1 * var(--index) * var(--strip))}
+.inspectPile .underCard:hover{outline:1px solid #f5c472;outline-offset:-1px;z-index:3}
+.gearStack .card .equipmentCount{bottom:calc(.15 * var(--size));left:2%;font-size:max(8px,calc(.113 * var(--size)));color:white;background:#090a0cec;border-color:#393939}
+.gearStack .equipmentCount:before{content:'×'}
 .chainBar,.chainRail,.chainLink,.chainSide,.attDefRow>div{display:flex;align-items:center}
 .chainBar{width:100%;height:var(--bar-height);gap:1cqh;padding:0 .6cqh;white-space:nowrap;color:#e9c789;font:600 clamp(10px,1.5cqh,17px) 'Segoe UI',sans-serif}
 .chainRail{height:100%;gap:1.5cqh;overflow-x:auto;scrollbar-width:none;flex:1;padding-inline:.4cqh;background:url('gold-chain.webp') left center/auto 75% repeat-x}
@@ -330,8 +362,15 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
   #pileViewer #preview{height:min(76dvh,108vw);left:50%!important;transform:translate(-50%,-50%);pointer-events:auto}
 }
 /* A single transport moves between the sidebar and the full-width dock. */
-.header{gap:8px;padding:12px}
-.header h3{flex:1;font-size:13px}
+.header{gap:5px;padding:11px 9px}
+.header h3{flex:1;font-size:clamp(11px,.88vw,13px);letter-spacing:.02em;line-height:1.12}
+#language{height:1.85rem;font-size:12px;padding:0 4px;flex:none}
+.header #full span{display:none}
+.header #full{padding:5px;height:1.85rem}
+html:lang(en) .turnPhase span{line-height:1.1}
+html:lang(en) .slot:empty:before{font-size:clamp(8px,min(1.35cqh,1.9cqw),15px)}
+html:lang(en) .chainBar{gap:.6cqh}
+html:lang(en) .chainStatus{min-width:5em}
 #full{display:flex;align-items:center;gap:5px;padding:5px 7px;font-size:12px}
 #full[aria-pressed=true] .expand,#full[aria-pressed=false] .shrink{display:none}
 #transport svg{display:block;margin:auto;fill:currentColor}
@@ -342,6 +381,11 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
 #mini #jump{width:clamp(98px,14vw,220px);text-overflow:ellipsis}
 #mini #seek{min-width:45px;flex:1}
 #mini #count{font:13px 'Segoe UI';color:#c7c7cd;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:1150px){
+  #dock #full span{display:none}
+  #dock,#mini{gap:5px}
+  #dock :is(button,select){padding:0 6px}
+}
 @media(max-width:1000px){
   #mini #before,#mini #after{display:none}
 }
@@ -360,6 +404,7 @@ main:before{content:"";position:absolute;inset:50% 2% auto;height:1px;background
   #mini #jump{order:10;flex:1;height:23px}
   #full span{display:none}
   #play{min-width:54px}
+  .loaded #dock #language{order:11;height:23px}
 }
 @container (max-aspect-ratio:1/1){
   .gameBoardGrid,.hand,.activeLayersBox{--side-card:11cqw;--hero:12.3cqw;--edge:1cqw;--center-height:13cqh;--center-left:calc(var(--edge) + var(--gap));--space:30cqw}

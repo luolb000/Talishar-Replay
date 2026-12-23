@@ -10,42 +10,44 @@
 </head>
 <body>
 <aside class="replayPanel" id="panel">
-<header class="header"><h3>Talishar <em>Replay</em></h3><button id="close" class="closeButton" title="收起面板" aria-label="收起面板">‹</button></header>
+<header class="header"><h3>Talishar <em>Replay</em></h3>
+<select id="language" aria-label="界面语言" data-en-aria-label="Language" title="界面语言" data-en-title="Language"><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select>
+<button id="close" class="closeButton" title="收起面板" data-en-title="Collapse panel" aria-label="收起面板" data-en-aria-label="Collapse panel">‹</button></header>
 <div class="content">
 <input hidden type="file" id="file" accept=".zip,application/zip">
-<div class="row"><button id="open" class="primary">导入录像</button><button id="update">更新卡图</button></div>
+<div class="row"><button id="open" class="primary" data-en="Import replay">导入录像</button><button id="update" data-en="Update cards">更新卡图</button></div>
 <output id="status" role="status"></output>
 <fieldset id="controls" disabled>
 <section class="playbackSection">
-<div class="sectionHeading">回放控制 <span id="count">0 / 0</span></div>
+<div class="sectionHeading"><span data-en="Playback">回放控制</span> <span id="count">0 / 0</span></div>
 <div class="row" id="transport">
-<button id="prev" aria-label="上一步" title="上一步 (←)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2v12L5 8z"/></svg></button>
+<button id="prev" aria-label="上一步" data-en-aria-label="Previous step" title="上一步 (←)" data-en-title="Previous step (←)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2v12L5 8z"/></svg></button>
 <button id="play" class="primary">▶ 播放</button>
-<button id="next" aria-label="下一步" title="下一步 (→)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2v12l9-6z"/></svg></button>
+<button id="next" aria-label="下一步" data-en-aria-label="Next step" title="下一步 (→)" data-en-title="Next step (→)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2v12l9-6z"/></svg></button>
 </div>
-<input id="seek" type="range" min="0" max="0" value="0" aria-label="播放进度">
-<label class="speedControl">播放速度<select id="speed" aria-label="播放速度"></select></label>
-<label class="stepModeToggle"><input type="checkbox" id="single">空格键单步前进</label>
-<label class="stepModeToggle"><input type="checkbox" id="hide">隐藏对手手牌</label>
-<label class="stepModeToggle"><input type="checkbox" id="mute">静音</label>
-<div class="cameraControl"><span class="cameraCurrent" id="camera">当前视角</span><button id="flip" class="cameraButton">切换视角</button></div>
+<input id="seek" type="range" min="0" max="0" value="0" aria-label="播放进度" data-en-aria-label="Replay position">
+<label class="speedControl"><span data-en="Playback speed">播放速度</span><select id="speed" aria-label="播放速度" data-en-aria-label="Playback speed"></select></label>
+<label class="stepModeToggle"><input type="checkbox" id="single"><span data-en="Step forward with Space">空格键单步前进</span></label>
+<label class="stepModeToggle"><input type="checkbox" id="hide"><span data-en="Hide opponent’s hand">隐藏对手手牌</span></label>
+<label class="stepModeToggle"><input type="checkbox" id="mute"><span data-en="Mute">静音</span></label>
+<div class="cameraControl"><span class="cameraCurrent" id="camera" data-en="Perspective">当前视角</span><button id="flip" class="cameraButton" data-en="Flip view">切换视角</button></div>
 </section>
 <section class="timelineSection">
-<div class="sectionHeading">回合时间轴 <span id="turn"></span></div>
+<div class="sectionHeading"><span data-en="Turn timeline">回合时间轴</span> <span id="turn"></span></div>
 <div class="timeline" id="timeline"></div>
-<div class="row"><button id="before">‹ 上回合</button><button id="after">下回合 ›</button></div>
-<select id="jump" aria-label="跳转至指定回合"><option>跳转至指定回合</option></select>
-<button id="reset">↺　回到开局</button>
+<div class="row"><button id="before" data-en="‹ Prev turn">‹ 上回合</button><button id="after" data-en="Next turn ›">下回合 ›</button></div>
+<select id="jump" aria-label="跳转至指定回合" data-en-aria-label="Jump to turn"><option data-en="Jump to turn">跳转至指定回合</option></select>
+<button id="reset" data-en="↺ Restart replay">↺　回到开局</button>
 </section></fieldset>
-<section id="events"><div class="sectionHeading">对战记录</div><div id="log"></div></section>
+<section id="events"><div class="sectionHeading" data-en="Game log">对战记录</div><div id="log"></div></section>
 <details class="rights">
-<summary>非官方工具 · 卡图 © Legend Story Studios</summary>
+<summary data-en="Unofficial · Art © Legend Story Studios">非官方工具 · 卡图 © Legend Story Studios</summary>
 <p lang="en">Talishar Replay is in no way affiliated with Legend Story Studios. Legend Story Studios®, Flesh and Blood™, and set names are trademarks of Legend Story Studios. Flesh and Blood characters, cards, logos, and art are property of Legend Story Studios.</p>
-<p>本工具与 Talishar 无官方关联。</p>
+<p data-en="This viewer is not affiliated with Talishar.">本工具与 Talishar 无官方关联。</p>
 </details>
 </div></aside>
 <footer id="dock">
-<button hidden id="tab" title="展开回放面板">回放面板</button>
+<button hidden id="tab" title="展开回放面板" data-en-title="Open replay panel" data-en="Panel">回放面板</button>
 <div id="mini"></div>
 <button id="full" title="全屏 (F)" aria-label="全屏" aria-keyshortcuts="F" aria-pressed="false">
 <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path class="expand" d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/><path class="shrink" d="M8 2v6H2m10-6v6h6M2 12h6v6m4 0v-6h6"/></svg><span>全屏</span>
@@ -58,15 +60,15 @@
 <section id="welcome">
 <div class="mark"><b></b><b></b><b></b></div>
 <h1>Talishar <em>Replay</em></h1>
-<p>拖入 Talishar 录像 ZIP，或从电脑中选择文件</p>
-<button class="primary" id="pick">选择录像</button>
-<small>支持 V2 快照录像 · 文件仅在本机读取</small>
+<p data-en="Drop a Talishar replay ZIP here or choose a file">拖入 Talishar 录像 ZIP，或从电脑中选择文件</p>
+<button class="primary" id="pick" data-en="Choose replay">选择录像</button>
+<small data-en="V2 snapshot replays · Files stay on this device">支持 V2 快照录像 · 文件仅在本机读取</small>
 </section>
 <div id="error" role="alert" hidden></div>
 </main>
 <dialog id="pileViewer" aria-labelledby="pileTitle">
-<header><h2 id="pileTitle"></h2><span id="pileTotal"></span><button id="pileClose" aria-label="关闭牌堆" title="关闭 (Esc)" autofocus>×</button></header>
-<div id="pileCards" tabindex="0" aria-label="从牌顶到牌底"></div>
+<header><h2 id="pileTitle"></h2><span id="pileTotal"></span><button id="pileClose" aria-label="关闭牌堆" data-en-aria-label="Close pile" title="关闭 (Esc)" data-en-title="Close (Esc)" autofocus>×</button></header>
+<div id="pileCards" tabindex="0" aria-label="从牌顶到牌底" data-en-aria-label="From top to bottom"></div>
 </dialog>
-<img id="preview" hidden alt="卡图预览">
+<img id="preview" hidden alt="卡图预览" data-en-alt="Card preview">
 </body></html>
